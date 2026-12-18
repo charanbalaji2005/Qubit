@@ -59,6 +59,9 @@ jobs:
       - run: pnpm --filter qubit-desktop build
 
   security:
+    permissions:
+      contents: read
+      checks: write
     name: Security audit
     runs-on: ubuntu-24.04
     steps:

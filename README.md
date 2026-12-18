@@ -14,7 +14,7 @@ The Linux `.deb` installer is **5.2 MB** — Tauri uses the system webview, and 
 
 ## Windows download
 
-[Windows x64 installer](https://github.com/charanbalaji2005/Qubit/releases/download/windows-0.1.0/Qubit-Setup.exe) · [SHA-256](https://github.com/charanbalaji2005/Qubit/releases/download/windows-0.1.0/SHA256SUMS)
+[Windows x64 installer](https://github.com/charanbalaji2005/Qubit/releases/download/windows-0.1.0-r2/Qubit-Setup.exe) · [SHA-256](https://github.com/charanbalaji2005/Qubit/releases/download/windows-0.1.0-r2/SHA256SUMS)
 
 The installer is unsigned. PowerShell and cmd use Windows' built-in shells. For containers, start Docker Desktop in Linux mode or start Podman. Images download on first use. To test CentOS and Fedora with Docker on a clean machine, run `cargo test -p qubit-desktop docker_distro_pty -- --ignored` after pulling both catalog images.
 
