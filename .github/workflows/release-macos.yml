@@ -1,7 +1,8 @@
 name: Release (macOS)
 
 # Builds only the macOS installers and attaches them to an existing release.
-# Push a tag named macos-<release tag>, e.g. macos-v0.2.0 for release v0.2.0.
+# Push a tag named macos-<release tag>, e.g. macos-v0.2.0 for release v0.2.0
+# (add -r1, -r2 … to retry: macos-v0.2.0-r1 still targets v0.2.0).
 on:
   push:
     tags: ["macos-v*"]
@@ -23,7 +24,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Release tag
         id: rel
-        run: echo "tag=${GITHUB_REF_NAME#macos-}" >> "$GITHUB_OUTPUT"
+        run: |
+          tag="${GITHUB_REF_NAME#macos-}"
+          echo "tag=${tag%%-r[0-9]*}" >> "$GITHUB_OUTPUT"
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
@@ -36,24 +39,38 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Build and attach to the release
-        uses: tauri-apps/tauri-action@v0
+      - name: Build
+        working-directory: apps/desktop
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        with:
-          projectPath: apps/desktop
-          args: --target ${{ matrix.target }}
-          tagName: ${{ steps.rel.outputs.tag }}
-          releaseName: Qubit ${{ steps.rel.outputs.tag }}
-          releaseDraft: false
+        run: |
+          set -o pipefail
+          pnpm tauri build --target ${{ matrix.target }} --bundles app,dmg 2>&1 | tee "$RUNNER_TEMP/build.log"
+      - name: Report the build error
+        if: failure()
+        run: |
+          # Annotations are readable without signing in, unlike job logs.
+          grep -nE "^(error|Error|failed|  [-=]+>)|error:|panicked|Failed" "$RUNNER_TEMP/build.log" | head -n 40 > "$RUNNER_TEMP/errors.txt" || true
+          tail -n 40 "$RUNNER_TEMP/build.log" > "$RUNNER_TEMP/tail.txt" || true
+          enc() { sed -e 's/%/%25/g' -e 's/\r/%0D/g' "$1" | awk '{printf "%s%%0A", $0}'; }
+          echo "::error title=Build errors::$(enc "$RUNNER_TEMP/errors.txt")"
+          echo "::error title=Build log tail::$(enc "$RUNNER_TEMP/tail.txt")"
       - name: Installer size gate (700 MB) and report
         run: node scripts/check-installer-size.mjs target/${{ matrix.target }}/release/bundle --max-mb 700
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          arch=$([ "${{ matrix.target }}" = aarch64-apple-darwin ] && echo aarch64 || echo x64)
+          bundle="target/${{ matrix.target }}/release/bundle"
+          ls -la "$bundle/dmg" "$bundle/macos"
+          tar -czf "Qubit_${arch}.app.tar.gz" -C "$bundle/macos" Qubit.app
+          gh release upload "${{ steps.rel.outputs.tag }}" --repo "$GITHUB_REPOSITORY" --clobber "$bundle"/dmg/*.dmg "Qubit_${arch}.app.tar.gz"
 
   checksums:
     name: Checksums
@@ -67,6 +84,7 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           tag="${GITHUB_REF_NAME#macos-}"
+          tag="${tag%%-r[0-9]*}"
           mkdir dl
           gh release download "$tag" --repo "$REPO" -D dl --skip-existing
           rm -f dl/SHA256SUMS.txt dl/*.cdx.json dl/*.spdx.json
