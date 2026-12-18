@@ -1,0 +1,59 @@
+name: Windows download
+on:
+  push:
+    tags: ["windows-*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    env:
+      CARGO_PROFILE_RELEASE_OPT_LEVEL: "2"
+      CARGO_PROFILE_RELEASE_LTO: "false"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm test
+      - run: cargo test --locked --workspace
+      - run: pnpm --filter qubit-desktop tauri build --bundles nsis
+      - name: Prepare installer and checksum
+        shell: pwsh
+        run: |
+          Copy-Item target/release/bundle/nsis/*-setup.exe Qubit-Setup.exe
+          $hash = (Get-FileHash Qubit-Setup.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  Qubit-Setup.exe" | Set-Content SHA256SUMS -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          path: |
+            Qubit-Setup.exe
+            SHA256SUMS
+  publish:
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/windows-')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-x64
+      - run: sha256sum -c SHA256SUMS
+      - name: Publish verified binaries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Qubit for Windows x64" --notes "Unsigned Windows installer. Linux containers require local Docker or Podman." \
+            Qubit-Setup.exe SHA256SUMS
