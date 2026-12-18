@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getting started · Qubit docs</title>
+<meta name="description" content="Install Qubit, open your first terminal and connect to a server in about two minutes.">
+<link rel="icon" type="image/png" href="../assets/favicon.png">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" width="26" height="26"> Qubit <span class="tag">Docs</span></a>
+    <input id="search" type="search" placeholder="Filter pages" aria-label="Filter documentation pages">
+    <a class="gh" href="https://github.com/charanbalaji2005/Qubit" rel="noopener">GitHub</a>
+    <button class="menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="side">Menu</button>
+  </div>
+</header>
+<div class="layout">
+<nav class="side" id="side" aria-label="Documentation">
+<a href="index.html">Overview</a>
+<a href="getting-started.html" class="active" aria-current="page">Getting started</a>
+<a href="terminals.html">Terminals, SSH and SFTP</a>
+<a href="tunnels-tools.html">Tunnels and tools</a>
+<a href="docker.html">Docker <span class="soon">Soon</span></a>
+<a href="kubernetes.html">Kubernetes <span class="soon">Soon</span></a>
+<a href="devops.html">CI/CD and toolchain <span class="soon">Soon</span></a>
+<a href="plugins.html">Plugins <span class="soon">Soon</span></a>
+<a href="plugin-api.html">Plugin API reference <span class="soon">Soon</span></a>
+<a href="shortcuts.html">Shortcuts and settings</a>
+</nav>
+<main id="content">
+<article>
+<h1>Getting started</h1>
+<p class="lead">Install Qubit, open your first terminal and connect to a server in about two minutes.</p>
+
+<h2 id="install">Install</h2>
+<ol class="steps">
+<li><b>Download</b> the installer for your system from the <a href="../index.html#download">download section</a>: <code>.exe</code> for Windows, <code>.dmg</code> for macOS, <code>.AppImage</code> or <code>.deb</code> for Linux.</li>
+<li><b>Check it</b> (optional). Every release lists a SHA-256 checksum. On Windows: <code>Get-FileHash .\Qubit_x64-setup.exe</code>. On macOS or Linux: <code>shasum -a 256 &lt;file&gt;</code>.</li>
+<li><b>Run it.</b> Qubit opens on the Home tab with a local terminal ready.</li>
+</ol>
+<figure><img src="../assets/shots/home.webp" alt="The Qubit home screen" width="1600" height="1000"><figcaption>The Home screen.</figcaption></figure>
+<h2 id="first-ssh">Connect to a server</h2>
+<ol class="steps">
+<li>Click <b>Session</b> on the toolbar, or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd>.</li>
+<li>Choose <b>SSH</b>, then enter the host, port and user name.</li>
+<li>Pick how to sign in: <b>password</b>, a <b>private key</b> file, or your <b>SSH agent</b>.</li>
+<li>Click <b>Connect</b>. The first time, Qubit shows the server's host-key fingerprint. Compare it with the one your administrator gave you, then trust it.</li>
+</ol>
+<figure><img src="../assets/shots/newsession.webp" alt="The New session dialog with SSH selected" width="1600" height="1000"><figcaption>The New session dialog.</figcaption></figure>
+<div class="note"><b>Tip.</b> Saved sessions appear in the left sidebar. Double-click one to connect, or right-click it to edit, duplicate or delete it. Import hosts from <code>~/.ssh/config</code> on the Sessions page.</div>
+<h2 id="next">Next steps</h2>
+<ul><li><a href="terminals.html">Terminals, SSH and SFTP</a></li><li><a href="docker.html">Docker</a> and <a href="kubernetes.html">Kubernetes</a></li><li><a href="plugins.html">Create your first plugin</a></li></ul>
+
+<nav class="pager" aria-label="Pages"><a class="pn" href="index.html"><span>Previous</span>Overview</a><a class="pn next" href="terminals.html"><span>Next</span>Terminals, SSH and SFTP</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><div id="toc"></div></aside>
+</div>
+<script src="docs.js"></script>
+</body>
+</html>

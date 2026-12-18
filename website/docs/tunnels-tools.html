@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tunnels and tools · Qubit docs</title>
+<meta name="description" content="SSH tunnels, X11 forwarding, network tools and the built-in file servers.">
+<link rel="icon" type="image/png" href="../assets/favicon.png">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" width="26" height="26"> Qubit <span class="tag">Docs</span></a>
+    <input id="search" type="search" placeholder="Filter pages" aria-label="Filter documentation pages">
+    <a class="gh" href="https://github.com/charanbalaji2005/Qubit" rel="noopener">GitHub</a>
+    <button class="menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="side">Menu</button>
+  </div>
+</header>
+<div class="layout">
+<nav class="side" id="side" aria-label="Documentation">
+<a href="index.html">Overview</a>
+<a href="getting-started.html">Getting started</a>
+<a href="terminals.html">Terminals, SSH and SFTP</a>
+<a href="tunnels-tools.html" class="active" aria-current="page">Tunnels and tools</a>
+<a href="docker.html">Docker <span class="soon">Soon</span></a>
+<a href="kubernetes.html">Kubernetes <span class="soon">Soon</span></a>
+<a href="devops.html">CI/CD and toolchain <span class="soon">Soon</span></a>
+<a href="plugins.html">Plugins <span class="soon">Soon</span></a>
+<a href="plugin-api.html">Plugin API reference <span class="soon">Soon</span></a>
+<a href="shortcuts.html">Shortcuts and settings</a>
+</nav>
+<main id="content">
+<article>
+<h1>Tunnels and tools</h1>
+<p class="lead">SSH tunnels, X11 forwarding, network tools and the built-in file servers.</p>
+
+<h2 id="tunnels">SSH tunnels</h2>
+<table><tr><th>Type</th><th>What it does</th><th>Example</th></tr>
+<tr><td>Local</td><td>A port on your computer reaches a host the server can see.</td><td><code>127.0.0.1:5433 → db.internal:5432</code></td></tr>
+<tr><td>Remote</td><td>A port on the server reaches a host your computer can see.</td><td><code>server:8080 → localhost:3000</code></td></tr>
+<tr><td>SOCKS (dynamic)</td><td>A SOCKS5 proxy that sends browser traffic through the server.</td><td><code>127.0.0.1:1080</code></td></tr>
+</table>
+<p>Open the <b>Tunneling</b> manager from the toolbar, add a tunnel, and start it. Tunnels listen on 127.0.0.1 unless you choose otherwise, and the status bar shows how many are running.</p>
+<h2 id="x11">X11 forwarding</h2>
+<p>Run an X server (VcXsrv, X410 or Xming on Windows; XQuartz on macOS), then choose <b>X11</b> on the toolbar. Graphical programs started in that session open on your desktop. The banner shows whether an X server is listening.</p>
+<h2 id="network">Network tools</h2>
+<ul><li><b>Connection doctor:</b> checks DNS, TCP, the SSH banner and host key, step by step, with timings.</li><li><b>Ping</b> (TCP), <b>DNS lookup</b> and reverse lookup, <b>subnet calculator</b>, <b>network interfaces</b>.</li><li><b>Port scan</b>, only for hosts you are allowed to test. Qubit asks you to confirm.</li></ul>
+<h2 id="servers">File servers</h2>
+<p><b>Servers</b> on the toolbar shares a folder over HTTP or TFTP for quick transfers to devices on your network. Servers listen on localhost unless you allow network access.</p>
+
+<nav class="pager" aria-label="Pages"><a class="pn" href="terminals.html"><span>Previous</span>Terminals, SSH and SFTP</a><a class="pn next" href="docker.html"><span>Next</span>Docker</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><div id="toc"></div></aside>
+</div>
+<script src="docs.js"></script>
+</body>
+</html>

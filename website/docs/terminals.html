@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terminals, SSH and SFTP · Qubit docs</title>
+<meta name="description" content="Local shells, WSL, SSH sessions, split panes, MultiExec and the SFTP browser.">
+<link rel="icon" type="image/png" href="../assets/favicon.png">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" width="26" height="26"> Qubit <span class="tag">Docs</span></a>
+    <input id="search" type="search" placeholder="Filter pages" aria-label="Filter documentation pages">
+    <a class="gh" href="https://github.com/charanbalaji2005/Qubit" rel="noopener">GitHub</a>
+    <button class="menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="side">Menu</button>
+  </div>
+</header>
+<div class="layout">
+<nav class="side" id="side" aria-label="Documentation">
+<a href="index.html">Overview</a>
+<a href="getting-started.html">Getting started</a>
+<a href="terminals.html" class="active" aria-current="page">Terminals, SSH and SFTP</a>
+<a href="tunnels-tools.html">Tunnels and tools</a>
+<a href="docker.html">Docker <span class="soon">Soon</span></a>
+<a href="kubernetes.html">Kubernetes <span class="soon">Soon</span></a>
+<a href="devops.html">CI/CD and toolchain <span class="soon">Soon</span></a>
+<a href="plugins.html">Plugins <span class="soon">Soon</span></a>
+<a href="plugin-api.html">Plugin API reference <span class="soon">Soon</span></a>
+<a href="shortcuts.html">Shortcuts and settings</a>
+</nav>
+<main id="content">
+<article>
+<h1>Terminals, SSH and SFTP</h1>
+<p class="lead">Local shells, WSL, SSH sessions, split panes, MultiExec and the SFTP browser.</p>
+
+<figure><img src="../assets/shots/terminal.webp" alt="An SSH terminal with the session banner" width="1600" height="1000"></figure>
+<h2 id="local">Local terminals</h2>
+<p>Qubit finds your shells: PowerShell, Command Prompt, Git Bash and WSL distributions on Windows, and your login shell on macOS and Linux. Choose one from <b>Shells</b> on the toolbar. Each new tab starts with a short banner showing the shell, system, user, SSH agent, tunnels and X display. Turn the banner off in <b>Settings</b>.</p>
+<h2 id="ssh">SSH</h2>
+<ul>
+<li><b>Sign-in:</b> password, private key (OpenSSH, PEM or PuTTY format, with or without a passphrase), SSH agent, or keyboard-interactive (for one-time codes).</li>
+<li><b>Host keys</b> are checked on every connection. A changed key blocks the connection and shows both fingerprints.</li>
+<li><b>Jump hosts</b> and per-session environment labels (production, staging, development). Production sessions are outlined in red.</li>
+<li><b>Status bar:</b> remote OS, CPU, memory, disk and network, read over a separate channel.</li>
+<li><b>Reconnect</b> from the tab menu after a dropped connection. <b>Duplicate</b> reuses the signed-in connection, so it opens instantly.</li>
+</ul>
+<h2 id="split">Split panes and MultiExec</h2>
+<p>Split right with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> and down with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd>. Turn on <b>MultiExec</b> to type into every pane of the tab at once. Qubit asks before broadcasting to a production session.</p>
+<figure><img src="../assets/shots/split-light.webp" alt="Split panes in the light theme" width="1600" height="1000"></figure>
+<h2 id="sftp">SFTP browser</h2>
+<p>When an SSH session signs in, the <b>SFTP</b> tab in the sidebar shows the remote home folder, over the same connection. You can:</p>
+<ul><li>Browse, create folders, rename, change permissions and delete.</li><li>Open text files in the built-in editor and save them back.</li><li>Upload and download by dragging, with progress, cancelling and an optional SHA-256 check of the result.</li></ul>
+<h2 id="other">Other connections</h2>
+<p>Telnet, serial ports, raw TCP, Mosh, RDP and VNC are in the New session dialog. RDP opens your system's remote desktop client. VNC runs inside Qubit.</p>
+
+<nav class="pager" aria-label="Pages"><a class="pn" href="getting-started.html"><span>Previous</span>Getting started</a><a class="pn next" href="tunnels-tools.html"><span>Next</span>Tunnels and tools</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><div id="toc"></div></aside>
+</div>
+<script src="docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qubit documentation · Qubit docs</title>
+<meta name="description" content="Qubit is a free, open-source terminal workspace for Windows, macOS and Linux: local shells, SSH with SFTP, tunnels, Docker, Kubernetes, CI/CD and your own plugins, in one window.">
+<link rel="icon" type="image/png" href="../assets/favicon.png">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" width="26" height="26"> Qubit <span class="tag">Docs</span></a>
+    <input id="search" type="search" placeholder="Filter pages" aria-label="Filter documentation pages">
+    <a class="gh" href="https://github.com/charanbalaji2005/Qubit" rel="noopener">GitHub</a>
+    <button class="menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="side">Menu</button>
+  </div>
+</header>
+<div class="layout">
+<nav class="side" id="side" aria-label="Documentation">
+<a href="index.html" class="active" aria-current="page">Overview</a>
+<a href="getting-started.html">Getting started</a>
+<a href="terminals.html">Terminals, SSH and SFTP</a>
+<a href="tunnels-tools.html">Tunnels and tools</a>
+<a href="docker.html">Docker <span class="soon">Soon</span></a>
+<a href="kubernetes.html">Kubernetes <span class="soon">Soon</span></a>
+<a href="devops.html">CI/CD and toolchain <span class="soon">Soon</span></a>
+<a href="plugins.html">Plugins <span class="soon">Soon</span></a>
+<a href="plugin-api.html">Plugin API reference <span class="soon">Soon</span></a>
+<a href="shortcuts.html">Shortcuts and settings</a>
+</nav>
+<main id="content">
+<article>
+<h1>Qubit documentation</h1>
+<p class="lead">Qubit is a free, open-source terminal workspace for Windows, macOS and Linux: local shells, SSH with SFTP, tunnels, Docker, Kubernetes, CI/CD and your own plugins, in one window.</p>
+<div class="note upcoming"><b>Coming in the next release:</b> Docker, Kubernetes, CI/CD and plugins. They are not in Qubit v0.2.0, the current download, and their pages are marked <span class="soon">Soon</span>.</div>
+
+<figure><img src="../assets/shots/split.webp" alt="Qubit with two SSH sessions in a split view, the session sidebar and the toolbar" width="1600" height="1000"><figcaption>Split panes, the session sidebar and the toolbar.</figcaption></figure>
+<h2 id="what">What Qubit does</h2>
+<div class="cards">
+<a class="card" href="terminals.html"><b>Terminals and SSH</b><span>Local shells, WSL, SSH with keys or agent, split panes, MultiExec, reconnect.</span></a>
+<a class="card" href="terminals.html#sftp"><b>SFTP</b><span>Browse, edit, upload and download over the same SSH connection, with SHA-256 checks.</span></a>
+<a class="card" href="tunnels-tools.html"><b>Tunnels and tools</b><span>Local, remote and SOCKS tunnels, X11, ping, DNS, port scan, connection doctor.</span></a>
+<a class="card" href="docker.html"><b>Docker</b><span>Containers, images, volumes, Compose projects and live usage.</span></a>
+<a class="card" href="kubernetes.html"><b>Kubernetes</b><span>Every kubeconfig context: resources, logs, shells, port forwards, scale, apply.</span></a>
+<a class="card" href="devops.html"><b>CI/CD</b><span>GitHub Actions runs, jobs and steps, re-runs, and a toolchain check.</span></a>
+<a class="card" href="plugins.html"><b>Plugins</b><span>Build your own panels and commands in plain HTML and JavaScript.</span></a>
+<a class="card" href="shortcuts.html"><b>Shortcuts</b><span>Every keyboard shortcut and setting.</span></a>
+</div>
+<h2 id="how">How it works</h2>
+<p>Qubit is a <a href="https://tauri.app" rel="noopener">Tauri</a> app: a Rust core and a small web interface that uses the system webview, so it starts fast and stays light. The Rust side does all the real work:</p>
+<ul>
+<li><b>Terminals</b> run in a pseudo-terminal (ConPTY on Windows, a PTY on macOS and Linux). Output reaches the screen through a streaming channel and is drawn by xterm.js.</li>
+<li><b>SSH</b> is built in, with no OpenSSH install needed. Host keys are checked against Qubit's own known-hosts file and your <code>~/.ssh/known_hosts</code>. Passwords and passphrases are kept in the system keychain, never in Qubit's files.</li>
+<li><b>Docker and Kubernetes</b> pages call the <code>docker</code>, <code>podman</code> and <code>kubectl</code> you already use, with your existing contexts and credentials. Every name is checked before it reaches a command line, and nothing goes through a shell.</li>
+<li><b>Plugins</b> run in a sandboxed frame that cannot reach the network, your files or the app itself. They can only ask Qubit to do things, and only what you allowed.</li>
+</ul>
+<h2 id="data">Where your data lives</h2>
+<table><tr><th>What</th><th>Where</th></tr>
+<tr><td>Sessions, settings, tunnels, macros</td><td>The app data folder (<code>%APPDATA%\dev.qubit.desktop</code> on Windows). Set <code>QUBIT_DATA_DIR</code> for a portable install.</td></tr>
+<tr><td>Passwords, passphrases, GitHub token</td><td>The system keychain (Windows Credential Manager, macOS Keychain, Secret Service).</td></tr>
+<tr><td>Plugins</td><td><code>&lt;data folder&gt;/plugins/&lt;id&gt;/</code></td></tr>
+</table>
+
+<nav class="pager" aria-label="Pages"><span></span><a class="pn next" href="getting-started.html"><span>Next</span>Getting started</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><div id="toc"></div></aside>
+</div>
+<script src="docs.js"></script>
+</body>
+</html>

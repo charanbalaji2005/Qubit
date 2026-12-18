@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kubernetes · Qubit docs</title>
+<meta name="description" content="Browse and operate any cluster in your kubeconfig: workloads, networking, config, storage and events.">
+<link rel="icon" type="image/png" href="../assets/favicon.png">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" width="26" height="26"> Qubit <span class="tag">Docs</span></a>
+    <input id="search" type="search" placeholder="Filter pages" aria-label="Filter documentation pages">
+    <a class="gh" href="https://github.com/charanbalaji2005/Qubit" rel="noopener">GitHub</a>
+    <button class="menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="side">Menu</button>
+  </div>
+</header>
+<div class="layout">
+<nav class="side" id="side" aria-label="Documentation">
+<a href="index.html">Overview</a>
+<a href="getting-started.html">Getting started</a>
+<a href="terminals.html">Terminals, SSH and SFTP</a>
+<a href="tunnels-tools.html">Tunnels and tools</a>
+<a href="docker.html">Docker <span class="soon">Soon</span></a>
+<a href="kubernetes.html" class="active" aria-current="page">Kubernetes <span class="soon">Soon</span></a>
+<a href="devops.html">CI/CD and toolchain <span class="soon">Soon</span></a>
+<a href="plugins.html">Plugins <span class="soon">Soon</span></a>
+<a href="plugin-api.html">Plugin API reference <span class="soon">Soon</span></a>
+<a href="shortcuts.html">Shortcuts and settings</a>
+</nav>
+<main id="content">
+<article>
+<h1>Kubernetes</h1>
+<p class="lead">Browse and operate any cluster in your kubeconfig: workloads, networking, config, storage and events.</p>
+<div class="note upcoming"><b>Coming in the next release.</b> This page describes a feature that is not in Qubit v0.2.0, the current download. It will be in the next release.</div>
+
+<h2 id="setup">Setup</h2>
+<p>Qubit uses <code>kubectl</code> and your kubeconfig (<code>~/.kube/config</code> or <code>$KUBECONFIG</code>). If you can run <code>kubectl get pods</code>, Qubit can show your cluster. Cloud logins (EKS, GKE, AKS) work through the same credential plugins kubectl uses.</p>
+<div class="note"><b>No cluster yet?</b> Start a local one with Docker Desktop's Kubernetes, kind (<code>kind create cluster</code>), k3d or minikube, then click Refresh.</div>
+<h2 id="browse">Browse resources</h2>
+<p>Choose a <b>context</b> and a <b>namespace</b> (or all namespaces) at the top. The left list holds the resource kinds: pods, deployments, statefulsets, daemonsets, replicasets, jobs, cronjobs, services, ingresses, configmaps, secrets, volume claims, nodes, namespaces and events. Each kind has its own columns, such as Ready, Restarts and Node for pods. Status dots are green when healthy, amber while changing and red on errors such as CrashLoopBackOff.</p>
+<h2 id="details">Details, logs and YAML</h2>
+<p>Click a row to open its panel:</p>
+<ul><li><b>Logs</b> (pods): the last 500 lines, choose a container, or the previous container after a crash.</li><li><b>Describe</b>: the same output as <code>kubectl describe</code>, including events.</li><li><b>YAML</b>: the live object.</li></ul>
+<h2 id="actions">Actions</h2>
+<table><tr><th>Action</th><th>Works on</th><th>Notes</th></tr>
+<tr><td>Shell</td><td>Running pods</td><td>Opens a Qubit terminal tab with <code>kubectl exec -it</code>, using bash if present, otherwise sh.</td></tr>
+<tr><td>Port forward</td><td>Pods, services, deployments</td><td>Listens on 127.0.0.1. Local port 0 picks a free one. Running forwards are listed at the bottom, each with a stop button.</td></tr>
+<tr><td>Scale</td><td>Deployments, statefulsets, replicasets</td><td>0 to 1000 replicas.</td></tr>
+<tr><td>Restart</td><td>Deployments, statefulsets, daemonsets</td><td>A rolling restart (<code>kubectl rollout restart</code>).</td></tr>
+<tr><td>Delete</td><td>Everything except nodes, namespaces and events</td><td>Asks first.</td></tr>
+<tr><td>Apply YAML</td><td>Any manifest</td><td><b>Validate</b> runs a server-side dry run. <b>Apply</b> applies it.</td></tr>
+</table>
+<h2 id="safety">Safety</h2>
+<p>Every call names its context explicitly (<code>--context</code>), so switching contexts in another terminal never changes what Qubit acts on. Requests time out after 20 seconds. Qubit never edits your kubeconfig.</p>
+
+<nav class="pager" aria-label="Pages"><a class="pn" href="docker.html"><span>Previous</span>Docker</a><a class="pn next" href="devops.html"><span>Next</span>CI/CD and toolchain</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><div id="toc"></div></aside>
+</div>
+<script src="docs.js"></script>
+</body>
+</html>

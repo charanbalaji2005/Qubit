@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plugin API reference · Qubit docs</title>
+<meta name="description" content="Everything in window.qubit, the object qubit-sdk.js provides to panels. Every method returns a promise.">
+<link rel="icon" type="image/png" href="../assets/favicon.png">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" width="26" height="26"> Qubit <span class="tag">Docs</span></a>
+    <input id="search" type="search" placeholder="Filter pages" aria-label="Filter documentation pages">
+    <a class="gh" href="https://github.com/charanbalaji2005/Qubit" rel="noopener">GitHub</a>
+    <button class="menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="side">Menu</button>
+  </div>
+</header>
+<div class="layout">
+<nav class="side" id="side" aria-label="Documentation">
+<a href="index.html">Overview</a>
+<a href="getting-started.html">Getting started</a>
+<a href="terminals.html">Terminals, SSH and SFTP</a>
+<a href="tunnels-tools.html">Tunnels and tools</a>
+<a href="docker.html">Docker <span class="soon">Soon</span></a>
+<a href="kubernetes.html">Kubernetes <span class="soon">Soon</span></a>
+<a href="devops.html">CI/CD and toolchain <span class="soon">Soon</span></a>
+<a href="plugins.html">Plugins <span class="soon">Soon</span></a>
+<a href="plugin-api.html" class="active" aria-current="page">Plugin API reference <span class="soon">Soon</span></a>
+<a href="shortcuts.html">Shortcuts and settings</a>
+</nav>
+<main id="content">
+<article>
+<h1>Plugin API reference</h1>
+<p class="lead">Everything in window.qubit, the object qubit-sdk.js provides to panels. Every method returns a promise.</p>
+<div class="note upcoming"><b>Coming in the next release.</b> This page describes a feature that is not in Qubit v0.2.0, the current download. It will be in the next release.</div>
+
+<h2 id="ready">qubit.ready</h2>
+<p>A promise that resolves once Qubit has connected to your panel.</p>
+<pre><code>const { plugin, theme } = await qubit.ready;
+// plugin: { id, name, version, permissions }
+// theme:  { mode: "dark" | "light", vars: { "--q-bg": "#1e1e1e", ... } }</code></pre>
+<h2 id="terminal">qubit.terminal</h2>
+<table><tr><th>Method</th><th>Returns</th><th>Permission</th></tr>
+<tr><td><code>send(text)</code></td><td>Types raw text (up to 4096 characters) into the active terminal.</td><td><code>terminal.send</code></td></tr>
+<tr><td><code>run(command)</code></td><td>Types the command and presses Enter.</td><td><code>terminal.send</code></td></tr>
+<tr><td><code>active()</code></td><td><code>{ title, kind, connected }</code> or <code>null</code>. <code>kind</code> is local, ssh, wsl, container, kube and so on.</td><td>None</td></tr>
+</table>
+<h2 id="ssh">qubit.ssh</h2>
+<table><tr><th>Method</th><th>Returns</th><th>Permission</th></tr>
+<tr><td><code>exec(command)</code></td><td><code>{ stdout, stderr, exitCode, truncated }</code>. Fails if the active tab is not a connected SSH session.</td><td><code>ssh.exec</code></td></tr></table>
+<h2 id="notify">qubit.notify(message, tone)</h2>
+<p><code>tone</code> is <code>"info"</code>, <code>"success"</code> or <code>"error"</code>. Up to 5 per 10 seconds. Permission: <code>notify</code>.</p>
+<h2 id="storage">qubit.storage</h2>
+<table><tr><th>Method</th><th>Returns</th></tr>
+<tr><td><code>get(key)</code></td><td>The stored JSON value, or <code>null</code>.</td></tr>
+<tr><td><code>set(key, value)</code></td><td>Stores any JSON value. Keys are up to 128 characters, and the total is up to 1 MB.</td></tr>
+<tr><td><code>remove(key)</code></td><td>Deletes the key.</td></tr></table>
+<p>Permission: <code>storage</code>. Data is kept per plugin and deleted when the plugin is removed.</p>
+<h2 id="clipboard">qubit.clipboard.write(text)</h2><p>Permission: <code>clipboard.write</code>.</p>
+<h2 id="openurl">qubit.openUrl(url)</h2><p>Opens an <code>https://</code> link in the default browser. Permission: <code>open.url</code>.</p>
+<h2 id="devops">qubit.devops</h2>
+<table><tr><th>Method</th><th>Returns</th></tr>
+<tr><td><code>containers(engine?)</code></td><td><code>[{ id, name, image, state, status, engine }]</code>. <code>engine</code> is <code>"docker"</code> (the default) or <code>"podman"</code>.</td></tr>
+<tr><td><code>kubeContexts()</code></td><td><code>{ current, contexts: [{ name, cluster, namespace, server }] }</code></td></tr>
+<tr><td><code>pods(context, namespace?)</code></td><td><code>[{ name, namespace, status, tone, ready, restarts, age, containers }]</code>. Leave out the namespace for all namespaces.</td></tr></table>
+<p>Permission: <code>devops.read</code>.</p>
+<h2 id="events">Events</h2>
+<table><tr><th>Method</th><th>Called when</th></tr>
+<tr><td><code>onCommand(id, handler)</code></td><td>The user runs a manifest command that has no <code>send</code>.</td></tr>
+<tr><td><code>onTheme(handler)</code></td><td>The app switches between light and dark. The <code>--q-*</code> variables are already updated.</td></tr></table>
+<h2 id="errors">Errors</h2>
+<p>A refused or failed call rejects its promise with an <code>Error</code> whose message explains why, for example <code>Permission "ssh.exec" was not granted to this plugin</code> or <code>There is no active SSH connection</code>.</p>
+<h2 id="vars">Theme variables</h2>
+<p><code>--q-bg</code>, <code>--q-panel</code>, <code>--q-raised</code>, <code>--q-hover</code>, <code>--q-border</code>, <code>--q-fg</code>, <code>--q-muted</code>, <code>--q-accent</code>, <code>--q-ok</code>, <code>--q-warn</code>, <code>--q-bad</code>, <code>--q-font</code>, <code>--q-mono</code>.</p>
+
+<nav class="pager" aria-label="Pages"><a class="pn" href="plugins.html"><span>Previous</span>Plugins</a><a class="pn next" href="shortcuts.html"><span>Next</span>Shortcuts and settings</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><div id="toc"></div></aside>
+</div>
+<script src="docs.js"></script>
+</body>
+</html>

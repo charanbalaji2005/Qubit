@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CI/CD and toolchain · Qubit docs</title>
+<meta name="description" content="Watch GitHub Actions pipelines and check which DevOps tools are installed.">
+<link rel="icon" type="image/png" href="../assets/favicon.png">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" width="26" height="26"> Qubit <span class="tag">Docs</span></a>
+    <input id="search" type="search" placeholder="Filter pages" aria-label="Filter documentation pages">
+    <a class="gh" href="https://github.com/charanbalaji2005/Qubit" rel="noopener">GitHub</a>
+    <button class="menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="side">Menu</button>
+  </div>
+</header>
+<div class="layout">
+<nav class="side" id="side" aria-label="Documentation">
+<a href="index.html">Overview</a>
+<a href="getting-started.html">Getting started</a>
+<a href="terminals.html">Terminals, SSH and SFTP</a>
+<a href="tunnels-tools.html">Tunnels and tools</a>
+<a href="docker.html">Docker <span class="soon">Soon</span></a>
+<a href="kubernetes.html">Kubernetes <span class="soon">Soon</span></a>
+<a href="devops.html" class="active" aria-current="page">CI/CD and toolchain <span class="soon">Soon</span></a>
+<a href="plugins.html">Plugins <span class="soon">Soon</span></a>
+<a href="plugin-api.html">Plugin API reference <span class="soon">Soon</span></a>
+<a href="shortcuts.html">Shortcuts and settings</a>
+</nav>
+<main id="content">
+<article>
+<h1>CI/CD and toolchain</h1>
+<p class="lead">Watch GitHub Actions pipelines and check which DevOps tools are installed.</p>
+<div class="note upcoming"><b>Coming in the next release.</b> This page describes a feature that is not in Qubit v0.2.0, the current download. It will be in the next release.</div>
+
+<h2 id="actions">GitHub Actions</h2>
+<ol class="steps"><li>Open <b>DevOps</b> on the toolbar.</li><li>Enter a repository as <code>owner/name</code> or paste its GitHub URL, then click <b>Show runs</b>.</li><li>Click a run to see its jobs, each step's result and how long it took. Runs still in progress refresh every 15 seconds.</li></ol>
+<p>Public repositories work without signing in (GitHub allows 60 requests an hour). For private repositories or re-runs, click <b>Add token</b> and paste a fine-grained personal access token:</p>
+<table><tr><th>To</th><th>Token permission</th></tr><tr><td>See runs of private repositories</td><td>Actions: Read</td></tr><tr><td>Re-run all jobs or only the failed ones</td><td>Actions: Read and write</td></tr></table>
+<div class="note"><b>Your token stays private.</b> It is stored in the system keychain, and it is passed to <code>curl</code> on standard input, so it never appears in a process list or in Qubit's files.</div>
+<h2 id="toolchain">Toolchain</h2>
+<p>The <b>Toolchain</b> tab checks your PATH for Git, Docker, Podman, kubectl, Helm, Terraform, OpenTofu, Ansible, GitHub CLI, AWS CLI, Azure CLI and Google Cloud CLI, and shows each version.</p>
+
+<nav class="pager" aria-label="Pages"><a class="pn" href="kubernetes.html"><span>Previous</span>Kubernetes</a><a class="pn next" href="plugins.html"><span>Next</span>Plugins</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><div id="toc"></div></aside>
+</div>
+<script src="docs.js"></script>
+</body>
+</html>

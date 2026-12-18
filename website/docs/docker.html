@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docker · Qubit docs</title>
+<meta name="description" content="Manage containers, images, volumes and Compose projects for Docker or Podman.">
+<link rel="icon" type="image/png" href="../assets/favicon.png">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" width="26" height="26"> Qubit <span class="tag">Docs</span></a>
+    <input id="search" type="search" placeholder="Filter pages" aria-label="Filter documentation pages">
+    <a class="gh" href="https://github.com/charanbalaji2005/Qubit" rel="noopener">GitHub</a>
+    <button class="menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="side">Menu</button>
+  </div>
+</header>
+<div class="layout">
+<nav class="side" id="side" aria-label="Documentation">
+<a href="index.html">Overview</a>
+<a href="getting-started.html">Getting started</a>
+<a href="terminals.html">Terminals, SSH and SFTP</a>
+<a href="tunnels-tools.html">Tunnels and tools</a>
+<a href="docker.html" class="active" aria-current="page">Docker <span class="soon">Soon</span></a>
+<a href="kubernetes.html">Kubernetes <span class="soon">Soon</span></a>
+<a href="devops.html">CI/CD and toolchain <span class="soon">Soon</span></a>
+<a href="plugins.html">Plugins <span class="soon">Soon</span></a>
+<a href="plugin-api.html">Plugin API reference <span class="soon">Soon</span></a>
+<a href="shortcuts.html">Shortcuts and settings</a>
+</nav>
+<main id="content">
+<article>
+<h1>Docker</h1>
+<p class="lead">Manage containers, images, volumes and Compose projects for Docker or Podman.</p>
+<div class="note upcoming"><b>Coming in the next release.</b> This page describes a feature that is not in Qubit v0.2.0, the current download. It will be in the next release.</div>
+
+<p>Open <b>Containers</b> on the toolbar. Qubit finds Docker and Podman and shows whether each is running. Click an engine to switch between them.</p>
+<h2 id="containers">Containers</h2>
+<ul><li><b>Shell</b> opens a terminal tab inside a running container (bash if it has it, otherwise sh).</li><li><b>Logs</b> shows the last 500 lines with timestamps. <b>Inspect</b> shows the full configuration as JSON.</li><li><b>Start</b>, <b>Stop</b>, <b>Restart</b> and <b>Remove</b>. Removing keeps named volumes.</li></ul>
+<h2 id="images">Images</h2>
+<p>See every image with its tag, ID, size and age. Type a reference such as <code>nginx:alpine</code> or <code>ghcr.io/org/app:1.2</code> and click <b>Pull</b>. Remove images you no longer need.</p>
+<h2 id="volumes">Volumes</h2><p>Lists named volumes and their drivers.</p>
+<h2 id="compose">Compose</h2>
+<p>Every Compose project the engine knows about, with its status and config files. <b>Up</b> (detached), <b>Restart</b>, <b>Stop</b> and <b>Down</b> act on the whole project.</p>
+<h2 id="stats">Live usage</h2><p>CPU, memory, network and disk I/O and process count for each running container, updated every 3 seconds.</p>
+<h2 id="how">How it works</h2>
+<p>Qubit runs the engine's own command line (<code>docker</code> or <code>podman</code>) with JSON output and parses the result. It uses your current Docker context, so remote engines work too. Container and image names are validated before use, and no shell is involved.</p>
+
+<nav class="pager" aria-label="Pages"><a class="pn" href="tunnels-tools.html"><span>Previous</span>Tunnels and tools</a><a class="pn next" href="kubernetes.html"><span>Next</span>Kubernetes</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><div id="toc"></div></aside>
+</div>
+<script src="docs.js"></script>
+</body>
+</html>

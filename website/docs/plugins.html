@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plugins · Qubit docs</title>
+<meta name="description" content="Add your own panels and commands to Qubit with plain HTML, CSS and JavaScript. No build step, no SDK to install.">
+<link rel="icon" type="image/png" href="../assets/favicon.png">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" width="26" height="26"> Qubit <span class="tag">Docs</span></a>
+    <input id="search" type="search" placeholder="Filter pages" aria-label="Filter documentation pages">
+    <a class="gh" href="https://github.com/charanbalaji2005/Qubit" rel="noopener">GitHub</a>
+    <button class="menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="side">Menu</button>
+  </div>
+</header>
+<div class="layout">
+<nav class="side" id="side" aria-label="Documentation">
+<a href="index.html">Overview</a>
+<a href="getting-started.html">Getting started</a>
+<a href="terminals.html">Terminals, SSH and SFTP</a>
+<a href="tunnels-tools.html">Tunnels and tools</a>
+<a href="docker.html">Docker <span class="soon">Soon</span></a>
+<a href="kubernetes.html">Kubernetes <span class="soon">Soon</span></a>
+<a href="devops.html">CI/CD and toolchain <span class="soon">Soon</span></a>
+<a href="plugins.html" class="active" aria-current="page">Plugins <span class="soon">Soon</span></a>
+<a href="plugin-api.html">Plugin API reference <span class="soon">Soon</span></a>
+<a href="shortcuts.html">Shortcuts and settings</a>
+</nav>
+<main id="content">
+<article>
+<h1>Plugins</h1>
+<p class="lead">Add your own panels and commands to Qubit with plain HTML, CSS and JavaScript. No build step, no SDK to install.</p>
+<div class="note upcoming"><b>Coming in the next release.</b> This page describes a feature that is not in Qubit v0.2.0, the current download. It will be in the next release.</div>
+
+<h2 id="quick">Create a plugin in one minute</h2>
+<ol class="steps">
+<li>Click <b>Plugins</b> on the toolbar, then <b>New plugin</b>.</li>
+<li>Pick a template, give it a name, and click <b>Create plugin</b>. The plugin is created and switched on.</li>
+<li>Click <b>Open panel</b>. To change it, click <b>Open folder</b>, edit the files, and press <b>Reload</b> on the panel.</li>
+</ol>
+<table><tr><th>Template</th><th>What you get</th><th>Permissions</th></tr>
+<tr><td>Panel</td><td>Buttons that type into the terminal, show a notification and keep a counter.</td><td><code>terminal.send</code> <code>notify</code> <code>storage</code></td></tr>
+<tr><td>Command pack</td><td>Palette commands that type ready-made text. No code at all.</td><td><code>terminal.send</code></td></tr>
+<tr><td>SSH toolkit</td><td>Runs health checks on the active SSH server and shows the results.</td><td><code>ssh.exec</code> <code>clipboard.write</code> <code>notify</code></td></tr>
+<tr><td>DevOps dashboard</td><td>Docker containers and Kubernetes pods at a glance.</td><td><code>devops.read</code> <code>terminal.send</code> <code>notify</code></td></tr>
+</table>
+<h2 id="layout">What a plugin is</h2>
+<p>A plugin is a folder in Qubit's <code>plugins</code> folder. The folder name is the plugin's id.</p>
+<pre><code>plugins/
+  disk-report/
+    plugin.json     the manifest (required)
+    index.html      the panel (optional)
+    main.js         your code
+    style.css       your styles</code></pre>
+<h2 id="manifest">plugin.json</h2>
+<pre><code>{
+  "id": "disk-report",
+  "name": "Disk report",
+  "version": "1.0.0",
+  "description": "Shows disk usage of the active SSH server.",
+  "author": "Your name",
+  "apiVersion": 1,
+  "panel": "index.html",
+  "permissions": ["ssh.exec", "notify"],
+  "commands": [
+    { "id": "refresh", "title": "Refresh disk report" },
+    { "id": "df", "title": "Run df in the terminal", "send": "df -h\r" }
+  ]
+}</code></pre>
+<table><tr><th>Field</th><th>Rules</th></tr>
+<tr><td><code>id</code></td><td>2 to 48 characters: a to z, 0 to 9 and <code>-</code>. Must equal the folder name.</td></tr>
+<tr><td><code>name</code>, <code>version</code></td><td>Required. Up to 64 and 32 characters.</td></tr>
+<tr><td><code>apiVersion</code></td><td><code>1</code>.</td></tr>
+<tr><td><code>panel</code></td><td>Optional. A relative <code>.html</code> path inside the folder.</td></tr>
+<tr><td><code>permissions</code></td><td>See <a href="#permissions">Permissions</a>. Unknown names are rejected.</td></tr>
+<tr><td><code>commands</code></td><td>Up to 50. Each appears in the command palette (<kbd>Ctrl</kbd>+<kbd>K</kbd>) and the <b>Plugins</b> menu. A command with <code>send</code> types that text into the active terminal (end it with <code>\r</code> to press Enter) and needs <code>terminal.send</code>. A command without <code>send</code> opens the panel and calls your <code>qubit.onCommand</code> handler.</td></tr>
+</table>
+<h2 id="panel">A minimal panel</h2>
+<pre><code>&lt;!doctype html&gt;
+&lt;html&gt;
+&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;link rel="stylesheet" href="style.css"&gt;&lt;/head&gt;
+&lt;body&gt;
+  &lt;button id="run"&gt;Check disk&lt;/button&gt;
+  &lt;pre id="out"&gt;&lt;/pre&gt;
+  &lt;script src="qubit-sdk.js"&gt;&lt;/script&gt;
+  &lt;script src="main.js"&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+<pre><code>// main.js
+async function check() {
+  const r = await qubit.ssh.exec("df -h");
+  document.getElementById("out").textContent = r.stdout || r.stderr;
+}
+document.getElementById("run").addEventListener("click", () =&gt;
+  check().catch((e) =&gt; qubit.notify(e.message, "error")));
+qubit.onCommand("refresh", check);</code></pre>
+<p><code>qubit-sdk.js</code> is provided by Qubit, so you don't ship it. Your panel picks up the app's colours through CSS variables such as <code>--q-bg</code>, <code>--q-fg</code> and <code>--q-accent</code>, and follows light and dark mode.</p>
+<h2 id="permissions">Permissions</h2>
+<table><tr><th>Permission</th><th>Allows</th></tr>
+<tr><td><code>terminal.send</code></td><td>Typing text into the active terminal.</td></tr>
+<tr><td><code>ssh.exec</code></td><td>Running commands on the active SSH connection, in a separate channel.</td></tr>
+<tr><td><code>notify</code></td><td>Showing notifications.</td></tr>
+<tr><td><code>storage</code></td><td>Keeping its own data (JSON, up to 1 MB).</td></tr>
+<tr><td><code>clipboard.write</code></td><td>Copying text to the clipboard.</td></tr>
+<tr><td><code>open.url</code></td><td>Opening https:// links in the browser.</td></tr>
+<tr><td><code>devops.read</code></td><td>Reading Docker containers, Kubernetes contexts and pods.</td></tr>
+</table>
+<p>Before a plugin runs, you see the permissions it asks for and approve them. If an update asks for more, the plugin is switched off until you approve again.</p>
+<h2 id="security">Security model</h2>
+<ul>
+<li>Panels load from a private <code>qubitplugin:</code> address inside a frame sandboxed to <b>scripts only</b>. They have no access to the app, Tauri, cookies or other plugins' storage.</li>
+<li>A strict content security policy blocks network requests (<code>connect-src 'none'</code>), inline scripts, forms, workers and nested frames. Put all code in <code>.js</code> files.</li>
+<li>Every SDK call is a message that Qubit checks against the plugin's approved permissions, with rate limits.</li>
+<li>Only files inside the plugin folder are served, and only for plugins that are switched on.</li>
+</ul>
+<h2 id="share">Share a plugin</h2>
+<p>Zip the folder or publish it in a Git repository. Others unzip it and choose <b>Plugins → Install…</b>, then pick the folder. Qubit copies it (skipping hidden files, <code>node_modules</code> and links, up to 25 MB), shows its permissions, and turns it on once they approve.</p>
+<p>Next: the full <a href="plugin-api.html">Plugin API reference</a>.</p>
+
+<nav class="pager" aria-label="Pages"><a class="pn" href="devops.html"><span>Previous</span>CI/CD and toolchain</a><a class="pn next" href="plugin-api.html"><span>Next</span>Plugin API reference</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><div id="toc"></div></aside>
+</div>
+<script src="docs.js"></script>
+</body>
+</html>
