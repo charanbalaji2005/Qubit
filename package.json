@@ -1,0 +1,12 @@
+{
+  "name": "qubit-monorepo",
+  "private": true,
+  "packageManager": "pnpm@10.12.1",
+  "scripts": {
+    "dev": "pnpm --filter qubit-desktop tauri dev",
+    "build": "pnpm --filter qubit-desktop tauri build",
+    "lint": "pnpm --filter qubit-desktop lint",
+    "typecheck": "pnpm --filter qubit-desktop typecheck",
+    "test": "pnpm --filter qubit-desktop test"
+  }
+}

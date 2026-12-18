@@ -1,0 +1,17 @@
+[package]
+name = "qubit-net"
+description = "Network diagnostics: TCP ping, DNS, port checks, subnet math, SSH connection doctor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+tokio.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+ipnet = "2"
+hickory-resolver = "0.26"
+futures.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }

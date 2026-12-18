@@ -1,0 +1,52 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/qubit-core",
+  "crates/qubit-pty",
+  "crates/qubit-ssh",
+  "crates/qubit-store",
+  "crates/qubit-net",
+  "crates/qubit-runtime",
+  "apps/desktop/src-tauri",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/your-org/qubit"
+rust-version = "1.80"
+
+[workspace.dependencies]
+qubit-core = { path = "crates/qubit-core" }
+qubit-pty = { path = "crates/qubit-pty" }
+qubit-ssh = { path = "crates/qubit-ssh" }
+qubit-store = { path = "crates/qubit-store" }
+qubit-net = { path = "crates/qubit-net" }
+qubit-runtime = { path = "crates/qubit-runtime" }
+
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "net", "io-util", "fs", "process"] }
+tokio-util = "0.7"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+uuid = { version = "1", features = ["v4"] }
+base64 = "0.22"
+sha2 = "0.10"
+hex = "0.4"
+zeroize = "1"
+bytes = "1"
+futures = "0.3"
+tempfile = "3"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+opt-level = "s"
+panic = "abort"
+
+[profile.dev.package."*"]
+opt-level = 1

@@ -1,0 +1,19 @@
+[package]
+name = "qubit-store"
+description = "Local SQLite storage and OS-keyring secret references for Qubit"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+qubit-core.workspace = true
+rusqlite = { version = "0.32", features = ["bundled"] }
+keyring = "4"
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

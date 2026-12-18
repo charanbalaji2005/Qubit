@@ -1,0 +1,91 @@
+name: Release
+
+# Push a tag like v0.1.0 (stable) or v0.2.0-beta.1 (beta channel) to publish.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows x64, os: windows-latest, target: x86_64-pc-windows-msvc }
+          - { name: Windows ARM64, os: windows-latest, target: aarch64-pc-windows-msvc }
+          - { name: Linux x64, os: ubuntu-22.04, target: x86_64-unknown-linux-gnu }
+          - { name: Linux ARM64, os: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu }
+          - { name: macOS Intel, os: macos-13, target: x86_64-apple-darwin }
+          - { name: macOS Apple Silicon, os: macos-14, target: aarch64-apple-darwin }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-${{ matrix.target }}
+      - name: System libraries (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev rpm
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build, sign (when secrets are configured) and attach to a draft release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Optional signing. Leave unset to produce unsigned builds.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        with:
+          projectPath: apps/desktop
+          args: --target ${{ matrix.target }}
+          tagName: ${{ github.ref_name }}
+          releaseName: Qubit ${{ github.ref_name }}
+          releaseDraft: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+      - name: Installer size gate (700 MB) and report
+        run: node scripts/check-installer-size.mjs target/${{ matrix.target }}/release/bundle --max-mb 700
+
+  sbom:
+    name: SBOM and checksums
+    needs: publish
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo install cargo-cyclonedx --locked
+      - run: cargo cyclonedx --all --format json
+      - uses: anchore/sbom-action@v0
+        with:
+          path: apps/desktop
+          format: spdx-json
+          output-file: qubit-frontend.spdx.json
+          upload-release-assets: false
+      - name: Attach SBOMs and SHA-256 checksums to the draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p sbom dl
+          find . -name "*.cdx.json" -not -path "./target/*" -exec cp {} sbom/ \;
+          cp qubit-frontend.spdx.json sbom/
+          gh release download "${{ github.ref_name }}" -D dl || true
+          (cd dl && sha256sum * > ../SHA256SUMS.txt) || true
+          gh release upload "${{ github.ref_name }}" sbom/* SHA256SUMS.txt --clobber

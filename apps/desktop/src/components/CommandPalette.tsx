@@ -1,0 +1,138 @@
+import * as Dialog from "@radix-ui/react-dialog";
+import clsx from "clsx";
+import { Columns2, Layers, Moon, Plus, Rows2, Search, Server, Settings, SquareTerminal, Sun, Waypoints, Wrench } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { api, newProfile, type Distro } from "../lib/api";
+import { useApp } from "../store/app";
+
+interface Action {
+  id: string;
+  group: string;
+  label: string;
+  hint?: string;
+  icon: React.ReactNode;
+  run: () => void;
+}
+
+/** Simple subsequence fuzzy score: higher is better, -1 = no match. */
+export function fuzzy(q: string, text: string): number {
+  if (!q) return 0;
+  const t = text.toLowerCase();
+  const s = q.toLowerCase();
+  const direct = t.indexOf(s);
+  if (direct >= 0) return 1000 - direct;
+  let ti = 0;
+  let score = 0;
+  for (const ch of s) {
+    const i = t.indexOf(ch, ti);
+    if (i < 0) return -1;
+    score += i === ti ? 3 : 1;
+    ti = i + 1;
+  }
+  return score;
+}
+
+export function CommandPalette() {
+  const open = useApp((s) => s.paletteOpen);
+  const connections = useApp((s) => s.connections);
+  const shells = useApp((s) => s.shells);
+  const settings = useApp((s) => s.settings);
+  const st = useApp.getState();
+  const [q, setQ] = useState("");
+  const [sel, setSel] = useState(0);
+  const [distros, setDistros] = useState<Distro[]>([]);
+
+  useEffect(() => {
+    if (open) {
+      setQ("");
+      setSel(0);
+      api.distros().then(setDistros).catch(() => {});
+    }
+  }, [open]);
+
+  const actions: Action[] = useMemo(() => {
+    const a: Action[] = [];
+    for (const c of connections) a.push({ id: `c${c.id}`, group: "Servers", label: c.name, hint: `${c.username}@${c.host}`, icon: <Server size={15} />, run: () => st.openTab({ type: "ssh", profile: c }) });
+    for (const s of shells) a.push({ id: `s${s.id}`, group: "Local", label: `Open ${s.name}`, hint: s.program, icon: <SquareTerminal size={15} />, run: () => st.openTab({ type: "local", shellId: s.id }) });
+    for (const d of distros) a.push({ id: `d${d.id}`, group: "Linux", label: `${d.name} ${d.version}`, hint: d.description, icon: <Layers size={15} />, run: () => st.setView("linux") });
+    a.push(
+      { id: "new-conn", group: "Actions", label: "New SSH connection", icon: <Plus size={15} />, run: () => st.editConnection(newProfile()) },
+      { id: "split-r", group: "Actions", label: "Split pane right", hint: "Ctrl+Shift+D", icon: <Columns2 size={15} />, run: () => st.splitActive("row") },
+      { id: "split-d", group: "Actions", label: "Split pane down", hint: "Ctrl+Shift+E", icon: <Rows2 size={15} />, run: () => st.splitActive("col") },
+      { id: "theme", group: "Actions", label: settings.terminalTheme === "dark" ? "Use light terminal" : "Use dark terminal", icon: settings.terminalTheme === "dark" ? <Sun size={15} /> : <Moon size={15} />, run: () => st.setSettings({ terminalTheme: settings.terminalTheme === "dark" ? "light" : "dark" }) },
+      { id: "v-servers", group: "Go to", label: "Servers", icon: <Server size={15} />, run: () => st.setView("servers") },
+      { id: "v-linux", group: "Go to", label: "Linux environments", icon: <Layers size={15} />, run: () => st.setView("linux") },
+      { id: "v-tunnels", group: "Go to", label: "Tunnels", icon: <Waypoints size={15} />, run: () => st.setView("tunnels") },
+      { id: "v-tools", group: "Go to", label: "Network tools", icon: <Wrench size={15} />, run: () => st.setView("tools") },
+      { id: "v-settings", group: "Go to", label: "Settings", icon: <Settings size={15} />, run: () => st.setView("settings") },
+    );
+    return a;
+  }, [connections, shells, distros, settings.terminalTheme]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const results = useMemo(() => {
+    if (!q.trim()) return actions.slice(0, 40);
+    return actions
+      .map((a) => ({ a, s: Math.max(fuzzy(q, a.label), fuzzy(q, a.hint ?? "") - 200) }))
+      .filter((x) => x.s >= 0)
+      .sort((x, y) => y.s - x.s)
+      .slice(0, 40)
+      .map((x) => x.a);
+  }, [q, actions]);
+
+  const go = (a?: Action) => {
+    if (!a) return;
+    st.setPalette(false);
+    a.run();
+  };
+
+  let lastGroup = "";
+  return (
+    <Dialog.Root open={open} onOpenChange={st.setPalette}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/15" />
+        <Dialog.Content className="anim-pop fixed left-1/2 top-[14vh] z-50 w-[600px] -translate-x-1/2 overflow-hidden rounded-2xl border border-line bg-white shadow-pop outline-none">
+          <Dialog.Title className="sr-only">Command palette</Dialog.Title>
+          <div className="flex items-center gap-2 border-b border-line px-4">
+            <Search size={16} className="text-faint" />
+            <input
+              autoFocus
+              value={q}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setSel(0);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowDown") { e.preventDefault(); setSel((s) => Math.min(results.length - 1, s + 1)); }
+                if (e.key === "ArrowUp") { e.preventDefault(); setSel((s) => Math.max(0, s - 1)); }
+                if (e.key === "Enter") go(results[sel]);
+              }}
+              placeholder="Connect to a server, open a shell, run an action…"
+              className="h-13 flex-1 bg-transparent text-[14px] outline-none placeholder:text-faint"
+            />
+          </div>
+          <div className="scroll-thin max-h-[50vh] overflow-y-auto p-1.5">
+            {results.length === 0 && <div className="px-3 py-6 text-center text-[12.5px] text-faint">No matches</div>}
+            {results.map((a, i) => {
+              const header = a.group !== lastGroup ? a.group : null;
+              lastGroup = a.group;
+              return (
+                <div key={a.id}>
+                  {header && <div className="px-2.5 pb-1 pt-2 text-[10.5px] font-semibold uppercase tracking-wider text-faint">{header}</div>}
+                  <button
+                    onMouseEnter={() => setSel(i)}
+                    onClick={() => go(a)}
+                    className={clsx("flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px]", i === sel ? "bg-black/[0.055]" : "")}
+                  >
+                    <span className="text-mute">{a.icon}</span>
+                    <span className="font-medium">{a.label}</span>
+                    {a.hint && <span className="ml-auto truncate pl-4 font-mono text-[11px] text-faint">{a.hint}</span>}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}

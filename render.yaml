@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: qubit-windows-download
+    runtime: static
+    buildCommand: bash scripts/build-download.sh
+    staticPublishPath: ./dist
+    headers:
+      - path: /Qubit-Setup.exe
+        name: Content-Disposition
+        value: attachment; filename="Qubit-Setup.exe"
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff

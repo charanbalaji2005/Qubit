@@ -1,0 +1,10 @@
+[package]
+name = "qubit-core"
+description = "Shared models, parsers and pure logic for Qubit"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true

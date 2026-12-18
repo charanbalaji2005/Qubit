@@ -1,0 +1,36 @@
+[package]
+name = "qubit-desktop"
+description = "Qubit desktop application"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "qubit_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+qubit-core.workspace = true
+qubit-pty.workspace = true
+qubit-ssh.workspace = true
+qubit-store.workspace = true
+qubit-net.workspace = true
+qubit-runtime.workspace = true
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tokio.workspace = true
+tokio-util.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+uuid.workspace = true
+base64.workspace = true
+sha2.workspace = true
+hex.workspace = true
+futures.workspace = true
