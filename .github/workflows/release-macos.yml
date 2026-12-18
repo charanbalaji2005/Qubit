@@ -39,15 +39,42 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Apple signing (only when the secrets hold a valid certificate)
+        if: runner.os == 'macOS'
+        env:
+          CERT: ${{ secrets.APPLE_CERTIFICATE }}
+          CERT_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          NOTARY_ID: ${{ secrets.APPLE_ID }}
+          NOTARY_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          NOTARY_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -z "$CERT" ]; then echo "No Apple certificate configured: building unsigned."; exit 0; fi
+          CERT=$(printf '%s' "$CERT" | tr -d ' \r\n')
+          valid=false
+          if printf '%s' "$CERT" | base64 --decode > "$RUNNER_TEMP/cert.p12" 2>/dev/null; then
+            for legacy in "" -legacy; do
+              openssl pkcs12 -in "$RUNNER_TEMP/cert.p12" -nokeys -passin env:CERT_PASSWORD $legacy >/dev/null 2>&1 && valid=true
+            done
+          fi
+          rm -f "$RUNNER_TEMP/cert.p12"
+          if [ "$valid" != true ]; then
+            echo "::warning title=Apple signing skipped::APPLE_CERTIFICATE is not a base64-encoded .p12 that opens with APPLE_CERTIFICATE_PASSWORD. Building unsigned."
+            exit 0
+          fi
+          {
+            echo "APPLE_CERTIFICATE=$CERT"
+            echo "APPLE_CERTIFICATE_PASSWORD=$CERT_PASSWORD"
+            echo "APPLE_SIGNING_IDENTITY=$SIGNING_IDENTITY"
+            if [ -n "$NOTARY_ID" ]; then
+              echo "APPLE_ID=$NOTARY_ID"
+              echo "APPLE_PASSWORD=$NOTARY_PASSWORD"
+              echo "APPLE_TEAM_ID=$NOTARY_TEAM"
+            fi
+          } >> "$GITHUB_ENV"
+          echo "Signing with the configured Apple certificate."
       - name: Build
         working-directory: apps/desktop
-        env:
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -o pipefail
           pnpm tauri build --target ${{ matrix.target }} --bundles app,dmg 2>&1 | tee "$RUNNER_TEMP/build.log"
