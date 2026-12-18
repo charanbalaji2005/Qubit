@@ -1,100 +1,96 @@
 @import "tailwindcss";
 @import "@xterm/xterm/css/xterm.css";
 
+/*
+ * Qubit desktop theme: a flat, dense, dark workstation UI in the tradition of
+ * classic terminal suites. Native system font, 1px borders, no blur or glow.
+ */
 @theme {
-  --font-sans: "Inter Variable", "Segoe UI Variable", "Segoe UI", -apple-system, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", "Cascadia Code", "SF Mono", Consolas, monospace;
-  --color-ink: #0b0b0c;
-  --color-ink-2: #3a3a3f;
-  --color-mute: #6e6e76;
-  --color-faint: #a1a1aa;
-  --color-line: rgba(10, 10, 12, 0.08);
-  --color-line-2: rgba(10, 10, 12, 0.14);
-  --color-glass: rgba(255, 255, 255, 0.72);
-  --color-glass-2: rgba(255, 255, 255, 0.9);
-  --color-canvas: #f4f4f6;
-  --color-ok: #16a34a;
-  --color-warn: #d97706;
-  --color-bad: #dc2626;
-  --color-info: #2563eb;
-  --shadow-glass: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 8px 24px -12px rgba(15, 15, 20, 0.12), 0 1px 2px rgba(15, 15, 20, 0.04);
-  --shadow-pop: 0 24px 60px -20px rgba(15, 15, 20, 0.35), 0 2px 6px rgba(15, 15, 20, 0.08);
-  --radius-xl2: 14px;
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "Inter Variable", Ubuntu, Cantarell, "Noto Sans", sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
+
+  /* Surfaces, darkest to lightest */
+  --color-titlebar: #1b1b1c;
+  --color-bg: #1e1e1e;
+  --color-panel: #252526;
+  --color-chrome: #2d2d30;
+  --color-raised: #333337;
+  --color-hover: #3e3e42;
+  --color-select: #094771;
+
+  /* Lines */
+  --color-border: #3c3c3c;
+  --color-border-strong: #555558;
+
+  /* Text */
+  --color-fg: #e8e8e8;
+  --color-fg-2: #c8c8c8;
+  --color-muted: #9d9d9d;
+  --color-faint: #6e6e70;
+
+  /* Accents and states */
+  --color-accent: #2f80ed;
+  --color-accent-hover: #4b93f2;
+  --color-ok: #4ec267;
+  --color-warn: #e5a33a;
+  --color-bad: #f0544f;
+  --color-info: #4ba0f5;
+
+  --shadow-pop: 0 8px 28px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(0, 0, 0, 0.35);
 }
 
 html, body, #root { height: 100%; }
+html { color-scheme: dark; }
 body {
   margin: 0;
   font-family: var(--font-sans);
-  color: var(--color-ink);
-  font-size: 13px;
+  color: var(--color-fg);
+  background: var(--color-bg);
+  font-size: 12px;
+  line-height: 1.4;
   -webkit-font-smoothing: antialiased;
-  background:
-    radial-gradient(1200px 600px at 10% -10%, #ffffff 0%, transparent 60%),
-    radial-gradient(900px 500px at 110% 10%, #eef0f4 0%, transparent 55%),
-    var(--color-canvas);
   overflow: hidden;
   user-select: none;
+  cursor: default;
 }
 input, textarea, select { user-select: text; font: inherit; }
-::selection { background: rgba(37, 99, 235, 0.18); }
+::selection { background: rgba(47, 128, 237, 0.4); }
+button { cursor: default; }
+:focus-visible { outline: 1px solid var(--color-accent); outline-offset: -1px; }
 
-.glass {
-  background: var(--color-glass);
-  backdrop-filter: blur(24px) saturate(1.6);
-  -webkit-backdrop-filter: blur(24px) saturate(1.6);
-  border: 1px solid var(--color-line);
-  box-shadow: var(--shadow-glass);
-}
-.low-resource .glass { backdrop-filter: none; -webkit-backdrop-filter: none; background: #fbfbfc; }
-.low-resource * { transition: none !important; animation: none !important; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+/* Scrollbars: thin, square, desktop-like */
+.scroll-thin { scrollbar-width: thin; scrollbar-color: #4a4a4d transparent; }
+.scroll-thin::-webkit-scrollbar { width: 10px; height: 10px; }
+.scroll-thin::-webkit-scrollbar-thumb { background: #4a4a4d; border: 2px solid transparent; background-clip: padding-box; }
+.scroll-thin::-webkit-scrollbar-thumb:hover { background-color: #5e5e62; }
+.scroll-thin::-webkit-scrollbar-corner { background: transparent; }
 
-.scroll-thin { scrollbar-width: thin; scrollbar-color: rgba(0,0,0,0.18) transparent; }
-.scroll-thin::-webkit-scrollbar { width: 8px; height: 8px; }
-.scroll-thin::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.16); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
-
-.xterm { padding: 10px 0 0 12px; height: 100%; box-sizing: border-box; }
-/* Let the pane's background (white or dark) show around the grid instead of xterm's default black. */
+/* Terminal */
+.xterm { padding: 4px 0 0 6px; height: 100%; box-sizing: border-box; }
 .xterm, .xterm .xterm-viewport, .xterm .xterm-screen { background-color: transparent !important; }
-.xterm .xterm-viewport { scrollbar-width: thin; }
+.xterm .xterm-viewport { scrollbar-width: thin; scrollbar-color: #4a4a4d transparent; }
 .xterm .xterm-viewport::-webkit-scrollbar { width: 10px; background: transparent; }
-.xterm .xterm-viewport::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.14); border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
-.xterm .xterm-viewport::-webkit-scrollbar-thumb:hover { background-color: rgba(0,0,0,0.28); }
-.term-dark .xterm .xterm-viewport::-webkit-scrollbar-thumb { background-color: rgba(255,255,255,0.2); }
+.xterm .xterm-viewport::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border: 2px solid transparent; background-clip: padding-box; }
+.term-light .xterm .xterm-viewport::-webkit-scrollbar-thumb { background-color: rgba(0, 0, 0, 0.22); }
 
-.kbd { font-family: var(--font-mono); font-size: 10.5px; padding: 1px 5px; border-radius: 5px; border: 1px solid var(--color-line-2); color: var(--color-mute); background: #fff; }
+.kbd {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
 
-@keyframes q-pop { from { opacity: 0; transform: translateY(4px) scale(0.985); } to { opacity: 1; transform: none; } }
-.anim-pop { animation: q-pop 140ms ease-out; }
+/* Native-style form controls */
+input[type="checkbox"], input[type="radio"] { accent-color: var(--color-accent); margin: 0; }
+select option { background: var(--color-panel); color: var(--color-fg); }
+
+/* Minimal motion: popups appear quickly, loaders spin. Nothing decorative. */
+@keyframes q-pop { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+.anim-pop { animation: q-pop 90ms ease-out; }
 @keyframes q-spin { to { transform: rotate(360deg); } }
 .anim-spin { animation: q-spin 0.9s linear infinite; }
-@keyframes q-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-.anim-pulse { animation: q-pulse 1.4s ease-in-out infinite; }
+@keyframes q-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+.anim-blink { animation: q-blink 1.2s ease-in-out infinite; }
 
-.drag { -webkit-app-region: drag; }
-.nodrag { -webkit-app-region: no-drag; }
-
-/* ---- Colored icon motion ---------------------------------------------- */
-@keyframes q-wiggle { 0%,100% { transform: rotate(0) scale(1); } 30% { transform: rotate(-9deg) scale(1.08); } 60% { transform: rotate(7deg) scale(1.08); } }
-@keyframes q-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
-@keyframes q-ping { 0% { transform: scale(1); opacity: 0.55; } 80%,100% { transform: scale(2.6); opacity: 0; } }
-@keyframes q-shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
-@keyframes q-draw { from { stroke-dashoffset: 400; } to { stroke-dashoffset: 0; } }
-@keyframes q-fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes q-gradient { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
-
-.q-tile { transition: transform 160ms ease, box-shadow 160ms ease; }
-.q-hover:hover .q-tile, .q-tile:hover { transform: translateY(-1px); }
-.q-hover:hover .q-anim-wiggle .q-glyph, .q-anim-wiggle:hover .q-glyph { animation: q-wiggle 520ms ease-in-out; }
-.q-anim-spin .q-glyph { animation: q-spin 1.4s linear infinite; }
-.q-anim-pulse .q-glyph { animation: q-bob 1.6s ease-in-out infinite; }
-.q-ping { animation: q-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite; }
-.q-shimmer { background: linear-gradient(90deg, rgba(0,0,0,0.04) 25%, rgba(0,0,0,0.09) 50%, rgba(0,0,0,0.04) 75%); background-size: 200% 100%; animation: q-shimmer 1.4s linear infinite; }
-.q-draw path.line { stroke-dasharray: 400; animation: q-draw 900ms ease-out; }
-.q-fade-up { animation: q-fade-up 220ms ease-out both; }
-.q-active-bar { background: linear-gradient(90deg, #0b0b0c, #3f3f46, #0b0b0c); background-size: 200% 100%; animation: q-gradient 4s ease infinite; }
-.low-resource .q-ping, .low-resource .q-shimmer { animation: none !important; }
-
-@keyframes q-bell { 0%,100% { transform: rotate(0); } 15% { transform: rotate(14deg); } 30% { transform: rotate(-12deg); } 45% { transform: rotate(8deg); } 60% { transform: rotate(-4deg); } }
-.q-bell { transform-origin: 50% 0; animation: q-bell 1.2s ease-in-out 2; }
+.low-resource * { transition: none !important; animation: none !important; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

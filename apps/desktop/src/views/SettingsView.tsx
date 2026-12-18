@@ -1,107 +1,178 @@
-import { KeyRound, ShieldCheck } from "lucide-react";
+// "Configuration" dialog: tabbed settings with group boxes.
 import { useEffect, useState } from "react";
-import { ViewHeader } from "../components/icons";
-import { Badge, Field, Input, Section, Select, Toggle } from "../components/ui";
+import { AppIcon } from "../components/icons";
+import { Badge, Button, Check, Input, Modal, Section, Select, Tabs } from "../components/ui";
 import { api, type AppInfo, type AuditEvent, type KnownHostEntry } from "../lib/api";
-import { useApp } from "../store/app";
+import { DEFAULT_SETTINGS, useApp } from "../store/app";
+
+type Tab = "general" | "terminal" | "ssh" | "audit";
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-6 border-b border-line py-2.5 last:border-0">
-      <div>
-        <div className="text-[13px] font-medium">{label}</div>
-        {hint && <div className="text-[11.5px] text-mute">{hint}</div>}
+    <div className="flex items-center justify-between gap-6 py-1.5">
+      <div className="min-w-0">
+        <div className="text-[12px] text-fg">{label}</div>
+        {hint && <div className="text-[11px] leading-snug text-muted">{hint}</div>}
       </div>
-      {children}
+      <div className="shrink-0">{children}</div>
     </div>
   );
 }
 
-export function SettingsView() {
+export function SettingsDialog() {
+  const open = useApp((s) => s.settingsOpen);
   const settings = useApp((s) => s.settings);
-  const setSettings = useApp((s) => s.setSettings);
+  const { setSettings, setSettingsOpen } = useApp.getState();
+  const [tab, setTab] = useState<Tab>("general");
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [hosts, setHosts] = useState<KnownHostEntry[]>([]);
   const [audit, setAudit] = useState<AuditEvent[]>([]);
 
   useEffect(() => {
+    if (!open) return;
     api.appInfo().then(setInfo).catch(() => {});
     api.knownHosts().then(setHosts).catch(() => {});
     api.auditLog(100).then(setAudit).catch(() => {});
-  }, []);
+  }, [open]);
 
+  if (!open) return null;
   const keyringOk = info && "Ok" in info.keyring;
+  const close = () => setSettingsOpen(false);
 
   return (
-    <div className="scroll-thin h-full overflow-y-auto">
-      <div className="mx-auto max-w-[860px] space-y-4 p-6">
-        <ViewHeader icon="settings" title="Settings" subtitle="Appearance, performance, secrets and the audit trail." />
+    <Modal
+      open
+      onOpenChange={(o) => !o && close()}
+      title="Qubit Configuration"
+      icon={<AppIcon id="settings" size={14} />}
+      width={720}
+      footer={
+        <>
+          <Button className="mr-auto" onClick={() => setSettings({ ...DEFAULT_SETTINGS, sidebar: settings.sidebar })} title="Restore the default appearance and performance settings">
+            Restore defaults
+          </Button>
+          <Button variant="primary" onClick={close}>OK</Button>
+        </>
+      }
+    >
+      <Tabs<Tab>
+        value={tab}
+        onChange={setTab}
+        className="-mx-4 -mt-3 mb-3 bg-chrome px-3 pt-2"
+        items={[
+          { id: "general", label: "General", icon: <AppIcon id="settings" size={13} /> },
+          { id: "terminal", label: "Terminal", icon: <AppIcon id="local" size={13} /> },
+          { id: "ssh", label: "SSH", icon: <AppIcon id="servers" size={13} /> },
+          { id: "audit", label: "Audit log", icon: <AppIcon id="macros" size={13} /> },
+        ]}
+      />
+      <div className="min-h-[340px] space-y-3">
+        {tab === "general" && (
+          <>
+            <Section title="Interface">
+              <Row label="Show the toolbar"><Check checked={settings.toolbar} onChange={(v) => setSettings({ toolbar: v })} ariaLabel="Show the toolbar" /></Row>
+              <Row label="Show the side panel"><Check checked={settings.sidebar} onChange={(v) => setSettings({ sidebar: v })} ariaLabel="Show the side panel" /></Row>
+              <Row label="Open the SFTP browser after SSH login" hint="Switches the side panel to the remote file browser of the new session">
+                <Check checked={settings.followSftp} onChange={(v) => setSettings({ followSftp: v })} ariaLabel="Open the SFTP browser after SSH login" />
+              </Row>
+            </Section>
+            <Section title="Performance">
+              <Row label="Low-resource mode" hint="Turns off animations and GPU rendering for new terminals, and slows background polling">
+                <Check checked={settings.lowResource} onChange={(v) => setSettings({ lowResource: v })} ariaLabel="Low-resource mode" />
+              </Row>
+              <Row label="Metrics refresh (seconds)" hint="How often the status bar reads CPU, memory, disk and network from the active session">
+                <Input className="!w-20" type="number" min={1} max={60} value={settings.metricsInterval} onChange={(e) => setSettings({ metricsInterval: Math.min(60, Math.max(1, Number(e.target.value) || 3)) })} />
+              </Row>
+            </Section>
+            <Section title="About">
+              <Row label="Version"><span className="text-[12px] text-fg-2">Qubit {info?.version ?? "—"} · {info?.platform} {info?.arch}</span></Row>
+              <Row label="Data folder" hint="Sessions, tunnels, macros and the audit log (SQLite)">
+                <code className="block max-w-[380px] truncate font-mono text-[11px] text-fg-2" title={info?.dataDir}>{info?.dataDir}</code>
+              </Row>
+            </Section>
+          </>
+        )}
 
-        <Section title="Terminal">
-          <Row label="Theme" hint="Light matches the app; dark is easier at night">
-            <Select className="w-36" value={settings.terminalTheme} onChange={(e) => setSettings({ terminalTheme: e.target.value as "light" | "dark" })}>
-              <option value="light">Light</option>
-              <option value="dark">Dark</option>
-            </Select>
-          </Row>
-          <Row label="Font size">
-            <Input className="w-24" type="number" min={9} max={24} value={settings.fontSize} onChange={(e) => setSettings({ fontSize: Math.min(24, Math.max(9, Number(e.target.value) || 13)) })} />
-          </Row>
-          <Row label="Session banner" hint="Show a MobaXterm-style info box (OS, kernel, host, agent, tunnels) when a local terminal opens">
-            <Toggle checked={settings.banner} onChange={(v) => setSettings({ banner: v })} />
-          </Row>
-          <Row label="Scrollback lines" hint="Applies to new terminals">
-            <Input className="w-28" type="number" min={1000} max={200000} step={1000} value={settings.scrollback} onChange={(e) => setSettings({ scrollback: Number(e.target.value) || 10000 })} />
-          </Row>
-        </Section>
+        {tab === "terminal" && (
+          <>
+            <Section title="Appearance">
+              <Row label="Color scheme">
+                <Select className="!w-32" value={settings.terminalTheme} onChange={(e) => setSettings({ terminalTheme: e.target.value as "light" | "dark" })}>
+                  <option value="dark">Dark</option>
+                  <option value="light">Light</option>
+                </Select>
+              </Row>
+              <Row label="Font size">
+                <Input className="!w-20" type="number" min={9} max={24} value={settings.fontSize} onChange={(e) => setSettings({ fontSize: Math.min(24, Math.max(9, Number(e.target.value) || 13)) })} />
+              </Row>
+            </Section>
+            <Section title="Behaviour">
+              <Row label="Session banner" hint="Show system information (OS, kernel, user, agent, tunnels) when a local terminal opens">
+                <Check checked={settings.banner} onChange={(v) => setSettings({ banner: v })} ariaLabel="Session banner" />
+              </Row>
+              <Row label="Scrollback lines" hint="Applies to new terminals">
+                <Input className="!w-24" type="number" min={1000} max={200000} step={1000} value={settings.scrollback} onChange={(e) => setSettings({ scrollback: Number(e.target.value) || 10000 })} />
+              </Row>
+            </Section>
+            <p className="text-[11.5px] text-muted">Selecting text copies it. Right-click pastes. Multi-line pastes into production servers ask for confirmation first.</p>
+          </>
+        )}
 
-        <Section title="Performance">
-          <Row label="Low-resource mode" hint="Turns off blur, animations, GPU rendering for new terminals, and slows background polling">
-            <Toggle checked={settings.lowResource} onChange={(v) => setSettings({ lowResource: v })} />
-          </Row>
-          <Row label="Metrics refresh (seconds)" hint="How often the status bar asks the active server for CPU, memory, disk and network">
-            <Input className="w-24" type="number" min={1} max={60} value={settings.metricsInterval} onChange={(e) => setSettings({ metricsInterval: Math.min(60, Math.max(1, Number(e.target.value) || 3)) })} />
-          </Row>
-        </Section>
-
-        <Section title={<span className="flex items-center gap-2"><KeyRound size={15} /> Secrets</span>}>
-          <Row label="System keychain" hint={keyringOk ? "Passwords and passphrases are stored here, never in Qubit's database or logs." : info ? `Unavailable: ${"Err" in info.keyring ? info.keyring.Err : ""}. Qubit will ask for passwords each time.` : ""}>
-            {info && <Badge tone={keyringOk ? "ok" : "warn"}>{keyringOk ? "available" : "unavailable"}</Badge>}
-          </Row>
-          <Row label="Data folder" hint="Profiles, tunnels, snippets and the audit log (SQLite)">
-            <code className="max-w-[420px] truncate font-mono text-[11.5px] text-mute">{info?.dataDir}</code>
-          </Row>
-        </Section>
-
-        <Section title={<span className="flex items-center gap-2"><ShieldCheck size={15} /> Trusted host keys ({hosts.length})</span>}>
-          <p className="mb-2 text-[11.5px] text-mute">Keys you trusted in Qubit. Keys in your OpenSSH <code className="font-mono">~/.ssh/known_hosts</code> are honoured too, read-only.</p>
-          {hosts.map((h, i) => (
-            <div key={i} className="flex items-center gap-3 border-b border-line py-1.5 text-[12px] last:border-0">
-              <span className="w-56 truncate font-medium">{h.hosts}</span>
-              <span className="w-28 text-mute">{h.algorithm}</span>
-              <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-ink-2">{h.fingerprint}</span>
-            </div>
-          ))}
-          {hosts.length === 0 && <div className="text-[12px] text-faint">None yet.</div>}
-        </Section>
-
-        <Section title="Audit log" actions={<span className="text-[11.5px] text-faint">last 100 events</span>}>
-          <div className="scroll-thin max-h-72 overflow-y-auto">
-            {audit.map((a) => (
-              <div key={a.id} className="flex gap-3 border-b border-line py-1.5 text-[12px] last:border-0">
-                <span className="w-36 shrink-0 font-mono text-[11px] text-faint">{new Date(a.at * 1000).toLocaleString()}</span>
-                <span className="w-40 shrink-0 font-medium">{a.kind}</span>
-                <span className="min-w-0 flex-1 truncate text-ink-2">{a.target}{a.detail ? ` — ${a.detail}` : ""}</span>
+        {tab === "ssh" && (
+          <>
+            <Section title="Secrets">
+              <Row
+                label="System keychain"
+                hint={keyringOk ? "Passwords and passphrases are stored here, never in Qubit's database or logs." : info ? `Unavailable: ${"Err" in info.keyring ? info.keyring.Err : ""}. Qubit will ask for passwords each time.` : undefined}
+              >
+                {info && <Badge tone={keyringOk ? "ok" : "warn"}>{keyringOk ? "available" : "unavailable"}</Badge>}
+              </Row>
+            </Section>
+            <Section title={`Trusted host keys (${hosts.length})`}>
+              <p className="mb-2 text-[11.5px] text-muted">Keys you trusted in Qubit. Keys in your OpenSSH <code className="font-mono">~/.ssh/known_hosts</code> are honoured too, read-only.</p>
+              <div className="scroll-thin max-h-56 overflow-y-auto rounded-[2px] border border-border bg-bg">
+                <table className="w-full text-[11.5px]">
+                  <thead className="sticky top-0 bg-chrome text-left text-muted">
+                    <tr><th className="px-2 py-1 font-normal">Host</th><th className="px-2 py-1 font-normal">Algorithm</th><th className="px-2 py-1 font-normal">Fingerprint</th></tr>
+                  </thead>
+                  <tbody>
+                    {hosts.map((h, i) => (
+                      <tr key={i} className="border-t border-border">
+                        <td className="max-w-[180px] truncate px-2 py-1">{h.hosts}</td>
+                        <td className="px-2 py-1 text-fg-2">{h.algorithm}</td>
+                        <td className="max-w-0 truncate px-2 py-1 font-mono text-[11px] text-fg-2" title={h.fingerprint}>{h.fingerprint}</td>
+                      </tr>
+                    ))}
+                    {hosts.length === 0 && <tr><td colSpan={3} className="px-2 py-2 text-muted">None yet.</td></tr>}
+                  </tbody>
+                </table>
               </div>
-            ))}
-            {audit.length === 0 && <div className="text-[12px] text-faint">Nothing recorded yet.</div>}
-          </div>
-        </Section>
+            </Section>
+          </>
+        )}
 
-        <Section title="About">
-          <Field label="Version"><div className="text-[13px]">Qubit {info?.version} · {info?.platform} {info?.arch}</div></Field>
-        </Section>
+        {tab === "audit" && (
+          <Section title="Audit log (last 100 events)">
+            <div className="scroll-thin max-h-[330px] overflow-y-auto rounded-[2px] border border-border bg-bg">
+              <table className="w-full text-[11.5px]">
+                <thead className="sticky top-0 bg-chrome text-left text-muted">
+                  <tr><th className="px-2 py-1 font-normal">Time</th><th className="px-2 py-1 font-normal">Event</th><th className="px-2 py-1 font-normal">Target</th></tr>
+                </thead>
+                <tbody>
+                  {audit.map((a) => (
+                    <tr key={a.id} className="border-t border-border">
+                      <td className="whitespace-nowrap px-2 py-1 font-mono text-[11px] text-muted">{new Date(a.at * 1000).toLocaleString()}</td>
+                      <td className="whitespace-nowrap px-2 py-1">{a.kind}</td>
+                      <td className="max-w-0 truncate px-2 py-1 text-fg-2" title={`${a.target}${a.detail ? ` — ${a.detail}` : ""}`}>{a.target}{a.detail ? ` — ${a.detail}` : ""}</td>
+                    </tr>
+                  ))}
+                  {audit.length === 0 && <tr><td colSpan={3} className="px-2 py-2 text-muted">Nothing recorded yet.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </Section>
+        )}
       </div>
-    </div>
+    </Modal>
   );
 }

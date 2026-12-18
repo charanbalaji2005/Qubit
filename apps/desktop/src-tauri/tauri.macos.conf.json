@@ -11,6 +11,7 @@
         "decorations": true,
         "center": true,
         "dragDropEnabled": true,
+        "backgroundColor": "#1e1e1e",
         "titleBarStyle": "Overlay",
         "hiddenTitle": true
       }

@@ -238,6 +238,7 @@ export interface ExecOutput { stdout: string; stderr: string; exitCode: number |
 
 export type OpenSpec =
   | { type: "local"; shellId?: string }
+  | { type: "client"; protocol: string; host: string; user: string; port: number }
   | { type: "ssh"; profile: ConnectionProfile; shareSessionId?: string }
   | { type: "linux"; engine: string; distroId: string; options?: LaunchOptions }
   | { type: "container"; engine: string; container: string; label: string }
@@ -249,6 +250,8 @@ export const api = {
 
   open(spec: OpenSpec, cols: number, rows: number, channel: Channel<TermMsg>, credentials?: Credentials) {
     switch (spec.type) {
+      case "client":
+        return call<OpenedSession>("term_open_client", { client: spec, cols, rows, channel });
       case "local":
         return call<OpenedSession>("term_open_local", { shellId: spec.shellId ?? null, cols, rows, channel });
       case "ssh":

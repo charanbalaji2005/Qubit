@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, errorMessage } from "../lib/api";
 import { ensureTerminal, fitPane, getEntry, openSession, searchPane } from "../lib/terminals";
 import { useApp, type PaneState } from "../store/app";
-import { Button, Input, Toggle } from "./ui";
+import { Button, Check, Input, menuContent, menuIcon, menuItem, menuSep } from "./ui";
 import { PaneIcon } from "./Workspace";
 
 export function TerminalPane({ paneId, active, multi }: { paneId: string; active: boolean; multi: boolean }) {
@@ -47,14 +47,14 @@ export function TerminalPane({ paneId, active, multi }: { paneId: string; active
   return (
     <div
       className={clsx(
-        "relative flex h-full w-full flex-col overflow-hidden rounded-2xl transition-shadow",
-        dark ? "term-dark bg-[#0c0c0e]" : "bg-white ring-1 ring-line",
-        multi && active && "shadow-[0_0_0_2px_rgba(59,130,246,0.55)]",
-        !multi && "shadow-[0_18px_40px_-24px_rgba(0,0,0,0.55)]",
+        "relative flex h-full w-full flex-col overflow-hidden",
+        dark ? "term-dark bg-[#141414]" : "term-light bg-white",
+        multi && "outline outline-1 -outline-offset-1",
+        multi && (active ? "outline-accent" : "outline-transparent"),
       )}
       onMouseDown={() => useApp.getState().focusPane(paneId)}
     >
-      <PaneHeader pane={pane} dark={dark} multi={multi} />
+      {multi && <PaneHeader pane={pane} active={active} />}
       <div ref={hostRef} className="min-h-0 w-full flex-1" />
       {searchOpen && <SearchBar paneId={paneId} />}
       <Overlay pane={pane} dark={dark} />
@@ -62,57 +62,51 @@ export function TerminalPane({ paneId, active, multi }: { paneId: string; active
   );
 }
 
-function PaneHeader({ pane, dark, multi }: { pane: PaneState; dark: boolean; multi: boolean }) {
-  const { setSearchOpenFor, retryPane, closePane, splitActive, focusPane, toast } = useApp.getState();
-  const btn = clsx("rounded-lg p-1.5 transition-colors", dark ? "text-white/60 hover:bg-white/10 hover:text-white" : "text-ink-2 hover:bg-black/[0.06]");
-  const item = "flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-[12.5px] outline-none data-[highlighted]:bg-black/[0.05]";
-  const copy = () => {
-    const t = getEntry(pane.id)?.term;
-    if (!t) return;
-    let text = t.getSelection();
-    if (!text) {
-      const b = t.buffer.active;
-      const lines: string[] = [];
-      for (let i = b.viewportY; i < b.viewportY + t.rows; i++) lines.push(b.getLine(i)?.translateToString(true) ?? "");
-      text = lines.join("\n").trimEnd();
-    }
-    navigator.clipboard.writeText(text).then(() => toast("success", "Copied to clipboard"));
-  };
+/** Title row shown on each pane of a split tab. */
+function PaneHeader({ pane, active }: { pane: PaneState; active: boolean }) {
+  const { setSearchOpenFor, retryPane, closePane, splitActive, focusPane } = useApp.getState();
+  const btn = "rounded-[2px] p-0.5 text-mutedd hover:bg-hover hover:text-fg";
   return (
-    <div className={clsx("flex h-10 shrink-0 items-center gap-2 px-3", dark ? "border-b border-white/[0.06]" : "border-b border-line")}>
-      {multi && (
-        <>
-          <PaneIcon p={pane} size={18} />
-          <span className={clsx("truncate text-[12.5px] font-medium", dark ? "text-white/80" : "text-ink")}>{pane.title}</span>
-        </>
-      )}
-      {!multi && pane.spec.type === "ssh" && (
-        <span className={clsx("truncate font-mono text-[11.5px]", dark ? "text-white/45" : "text-mute")}>
-          {pane.spec.profile.username}@{pane.spec.profile.host}
-          {pane.spec.profile.port !== 22 ? `:${pane.spec.profile.port}` : ""}
-        </span>
-      )}
-      <div className="flex-1" />
-      <button aria-label="Copy" title="Copy selection (or visible screen)" className={btn} onClick={copy}><Copy size={15} /></button>
-      <button aria-label="Find" title="Find (Ctrl+Shift+F)" className={btn} onClick={() => setSearchOpenFor(pane.id)}><Search size={15} /></button>
-      <Menu.Root>
+    <div className={clsx("flex h-[22px] shrink-0 items-center gap-1.5 border-b border-border px-1.5", active ? "bg-raised" : "bg-chrome")}>
+      <PaneIcon p={pane} size={13} />
+      <span className={clsx("min-w-0 flex-1 truncate text-[11.5px]", active ? "text-fg" : "text-mutedd")}>
+        {pane.title}
+        {pane.spec.type === "ssh" && <span className="ml-1.5 font-mono text-[10.5px] text-faint">{pane.spec.profile.username}@{pane.spec.profile.host}</span>}
+      </span>
+      <button aria-label="Find" title="Find (Ctrl+Shift+F)" className={btn} onClick={() => setSearchOpenFor(pane.id)}><Search size={12} /></button>
+      <Menu.Root modal={false}>
         <Menu.Trigger asChild>
-          <button aria-label="More" className={btn}><MoreVertical size={15} /></button>
+          <button aria-label="Pane menu" title="Pane menu" className={btn}><MoreVertical size={12} /></button>
         </Menu.Trigger>
         <Menu.Portal>
-          <Menu.Content align="end" sideOffset={6} className="anim-pop z-50 min-w-[190px] rounded-xl border border-line bg-white p-1 shadow-pop">
-            <Menu.Item className={item} onSelect={() => getEntry(pane.id)?.term.clear()}><Eraser size={14} /> Clear scrollback</Menu.Item>
-            <Menu.Item className={item} onSelect={() => retryPane(pane.id)}><RotateCw size={14} /> {pane.spec.type === "ssh" ? "Reconnect" : "Restart"}</Menu.Item>
-            <Menu.Separator className="my-1 h-px bg-line" />
-            <Menu.Item className={item} onSelect={() => { focusPane(pane.id); splitActive("row"); }}><Columns2 size={14} /> Split right</Menu.Item>
-            <Menu.Item className={item} onSelect={() => { focusPane(pane.id); splitActive("col"); }}><Rows2 size={14} /> Split down</Menu.Item>
-            <Menu.Separator className="my-1 h-px bg-line" />
-            <Menu.Item className={clsx(item, "text-bad")} onSelect={() => closePane(pane.id)}><X size={14} /> Close pane</Menu.Item>
+          <Menu.Content align="end" sideOffset={2} className={menuContent}>
+            <Menu.Item className={menuItem} onSelect={() => copyPane(pane.id)}><Copy size={13} className={menuIcon} /> Copy screen or selection</Menu.Item>
+            <Menu.Item className={menuItem} onSelect={() => getEntry(pane.id)?.term.clear()}><Eraser size={13} className={menuIcon} /> Clear scrollback</Menu.Item>
+            <Menu.Item className={menuItem} onSelect={() => retryPane(pane.id)}><RotateCw size={13} className={menuIcon} /> {pane.spec.type === "ssh" ? "Reconnect" : "Restart"}</Menu.Item>
+            <Menu.Separator className={menuSep} />
+            <Menu.Item className={menuItem} onSelect={() => { focusPane(pane.id); splitActive("row"); }}><Columns2 size={13} className={menuIcon} /> Split right</Menu.Item>
+            <Menu.Item className={menuItem} onSelect={() => { focusPane(pane.id); splitActive("col"); }}><Rows2 size={13} className={menuIcon} /> Split down</Menu.Item>
+            <Menu.Separator className={menuSep} />
+            <Menu.Item className={clsx(menuItem, "text-bad")} onSelect={() => closePane(pane.id)}><X size={13} className={menuIcon} /> Close pane</Menu.Item>
           </Menu.Content>
         </Menu.Portal>
       </Menu.Root>
+      <button aria-label="Close pane" title="Close pane" className={btn} onClick={() => closePane(pane.id)}><X size={12} /></button>
     </div>
   );
+}
+
+function copyPane(paneId: string) {
+  const t = getEntry(paneId)?.term;
+  if (!t) return;
+  let text = t.getSelection();
+  if (!text) {
+    const b = t.buffer.active;
+    const lines: string[] = [];
+    for (let i = b.viewportY; i < b.viewportY + t.rows; i++) lines.push(b.getLine(i)?.translateToString(true) ?? "");
+    text = lines.join("\n").trimEnd();
+  }
+  navigator.clipboard.writeText(text).then(() => useApp.getState().toast("success", "Copied to clipboard"));
 }
 
 function SearchBar({ paneId }: { paneId: string }) {
@@ -121,29 +115,29 @@ function SearchBar({ paneId }: { paneId: string }) {
   const close = () => useApp.getState().setSearchOpenFor(null);
   const go = (dir: "next" | "prev") => setMiss(!searchPane(paneId, q, dir));
   return (
-    <div className="glass anim-pop absolute right-3 top-12 z-10 flex items-center gap-1 rounded-lg p-1">
+    <div className="anim-pop absolute right-4 top-1 z-10 flex items-center gap-0.5 rounded-[3px] border border-border-strong bg-panel p-1 shadow-pop">
       <Input
         autoFocus
         value={q}
         placeholder="Find in terminal"
-        className={clsx("h-7 w-52", miss && "border-bad/60")}
+        className={clsx("w-52", miss && "!border-bad")}
         onChange={(e) => setQ(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter") go(e.shiftKey ? "prev" : "next");
           if (e.key === "Escape") close();
         }}
       />
-      <button className="rounded p-1 hover:bg-black/5" onClick={() => go("prev")} aria-label="Previous match"><ChevronUp size={14} /></button>
-      <button className="rounded p-1 hover:bg-black/5" onClick={() => go("next")} aria-label="Next match"><ChevronDown size={14} /></button>
-      <button className="rounded p-1 hover:bg-black/5" onClick={close} aria-label="Close search"><X size={14} /></button>
+      <button className="rounded-[2px] p-1 text-fg-2 hover:bg-hover" onClick={() => go("prev")} aria-label="Previous match" title="Previous (Shift+Enter)"><ChevronUp size={14} /></button>
+      <button className="rounded-[2px] p-1 text-fg-2 hover:bg-hover" onClick={() => go("next")} aria-label="Next match" title="Next (Enter)"><ChevronDown size={14} /></button>
+      <button className="rounded-[2px] p-1 text-fg-2 hover:bg-hover" onClick={close} aria-label="Close search" title="Close (Esc)"><X size={14} /></button>
     </div>
   );
 }
 
 function Card({ children, tone = "neutral" }: { children: React.ReactNode; tone?: "neutral" | "bad" }) {
   return (
-    <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/55 p-6 backdrop-blur-[3px]">
-      <div className={clsx("anim-pop w-full max-w-[460px] rounded-2xl border bg-white p-5 shadow-pop", tone === "bad" ? "border-bad/30" : "border-line")}>{children}</div>
+    <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/50 p-6">
+      <div className={clsx("anim-pop w-full max-w-[480px] rounded-[4px] border bg-panel p-4 shadow-pop", tone === "bad" ? "border-bad/60" : "border-border-strong")}>{children}</div>
     </div>
   );
 }
@@ -156,8 +150,8 @@ function Overlay({ pane, dark }: { pane: PaneState; dark: boolean }) {
 
   if (pane.status === "connecting" && pane.spec.type === "ssh") {
     return (
-      <div className={clsx("pointer-events-none absolute bottom-3 right-3 z-10 flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12px]", dark ? "bg-white/10 text-white/80" : "bg-black/[0.04] text-mute")}>
-        <Loader2 size={13} className="anim-spin" /> Negotiating SSH…
+      <div className={clsx("pointer-events-none absolute bottom-2 right-3 z-10 flex items-center gap-2 rounded-[3px] border px-2 py-1 text-[11.5px]", dark ? "border-border bg-panel text-fg-2" : "border-black/10 bg-[#f3f3f3] text-[#555]")}>
+        <Loader2 size={12} className="anim-spin" /> Negotiating SSH…
       </div>
     );
   }
@@ -166,8 +160,8 @@ function Overlay({ pane, dark }: { pane: PaneState; dark: boolean }) {
     const canRestart = pane.spec.type !== "wsl" || !pane.spec.install;
     return (
       <div className="absolute bottom-3 left-1/2 z-10 -translate-x-1/2">
-        <div className="glass anim-pop flex items-center gap-2 rounded-xl px-3 py-2 text-[12.5px]">
-          <span className="text-mute">{pane.spec.type === "ssh" ? "Disconnected" : "Session ended"}</span>
+        <div className="anim-pop flex items-center gap-2 rounded-[3px] border border-border-strong bg-panel px-3 py-1.5 text-[12px] shadow-pop">
+          <span className="text-fg-2">{pane.spec.type === "ssh" ? "Disconnected" : "Session ended"}</span>
           {canRestart && (
             <Button size="sm" variant="primary" icon={<RotateCw size={13} />} onClick={() => retryPane(pane.id)}>
               {pane.spec.type === "ssh" ? "Reconnect" : "Restart"}
@@ -187,17 +181,17 @@ function Overlay({ pane, dark }: { pane: PaneState; dark: boolean }) {
     return (
       <Card>
         <div className="flex items-start gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-info"><ShieldCheck size={18} /></div>
+          <ShieldCheck size={26} className="shrink-0 text-info" strokeWidth={1.6} />
           <div className="min-w-0">
-            <div className="text-[14px] font-semibold">Verify this server's identity</div>
-            <p className="mt-1 text-[12.5px] text-mute">
-              First connection to <b className="text-ink">{k.host}{k.port !== 22 ? `:${k.port}` : ""}</b>. Compare the fingerprint with the one shown by your provider's console or <code className="font-mono">ssh-keygen -lf</code> on the server.
+            <div className="text-[13px] font-semibold">Verify this server's identity</div>
+            <p className="mt-1 text-[12px] text-muteddd">
+              First connection to <b className="text-fg">{k.host}{k.port !== 22 ? `:${k.port}` : ""}</b>. Compare the fingerprint with the one shown by your provider's console or <code className="font-mono">ssh-keygen -lf</code> on the server.
             </p>
           </div>
         </div>
-        <div className="mt-4 rounded-xl border border-line bg-black/[0.02] p-3 font-mono text-[12px]">
-          <div className="text-mute">{k.algorithm}</div>
-          <div className="mt-0.5 break-all text-ink">{k.fingerprint}</div>
+        <div className="mt-4 rounded-[2px] border border-border bg-bg p-2.5 font-mono text-[12px]">
+          <div className="text-muted">{k.algorithm}</div>
+          <div className="mt-0.5 break-all text-fg">{k.fingerprint}</div>
         </div>
         <div className="mt-4 flex justify-end gap-2">
           <Button variant="ghost" onClick={() => closePane(pane.id)}>Cancel</Button>
@@ -229,19 +223,19 @@ function Overlay({ pane, dark }: { pane: PaneState; dark: boolean }) {
     return (
       <Card tone="bad">
         <div className="flex items-start gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-bad"><ShieldAlert size={18} /></div>
+          <ShieldAlert size={26} className="shrink-0 text-bad" strokeWidth={1.6} />
           <div>
-            <div className="text-[14px] font-semibold text-bad">Host key changed — connection blocked</div>
-            <p className="mt-1 text-[12.5px] text-mute">
+            <div className="text-[13px] font-semibold text-bad">Host key changed — connection blocked</div>
+            <p className="mt-1 text-[12px] text-muteddd">
               The key presented by {k.host} differs from the one you trusted. This happens after a server rebuild, but it can also mean someone is intercepting the connection.
             </p>
           </div>
         </div>
-        <div className="mt-3 rounded-xl border border-bad/20 bg-red-500/[0.03] p-3 font-mono text-[12px]">
-          <div className="text-mute">New {k.algorithm} key</div>
+        <div className="mt-3 rounded-[2px] border border-bad/40 bg-bg p-2.5 font-mono text-[12px]">
+          <div className="text-muted">New {k.algorithm} key</div>
           <div className="mt-0.5 break-all">{k.fingerprint}</div>
         </div>
-        <p className="mt-3 text-[12px] text-mute">{err.message}</p>
+        <p className="mt-3 text-[12px] text-mutedd">{err.message}</p>
         <div className="mt-4 flex justify-end gap-2">
           <Button variant="secondary" onClick={() => closePane(pane.id)}>Close</Button>
           <Button
@@ -278,9 +272,9 @@ function Overlay({ pane, dark }: { pane: PaneState; dark: boolean }) {
     return (
       <Card>
         <div className="flex items-start gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-black/[0.05]">{isPass ? <KeyRound size={17} /> : <Lock size={17} />}</div>
+          <span className="shrink-0 text-warn">{isPass ? <KeyRound size={24} strokeWidth={1.6} /> : <Lock size={24} strokeWidth={1.6} />}</span>
           <div>
-            <div className="text-[14px] font-semibold">{isPass ? "Key passphrase" : "Password"} for {p.username}@{p.host}</div>
+            <div className="text-[13px] font-semibold">{isPass ? "Key passphrase" : "Password"} for {p.username}@{p.host}</div>
             {err.code === "auth" && <p className="mt-1 flex items-center gap-1 text-[12.5px] text-bad"><AlertTriangle size={13} /> {err.message}</p>}
           </div>
         </div>
@@ -295,9 +289,7 @@ function Overlay({ pane, dark }: { pane: PaneState; dark: boolean }) {
             <Input autoFocus type="password" value={secret} onChange={(e) => setSecret(e.target.value)} placeholder={isPass ? "Passphrase" : "Password"} />
           )}
           {canSave && (
-            <label className="flex items-center gap-2 text-[12.5px] text-ink-2">
-              <Toggle checked={remember} onChange={setRemember} /> Remember in the system keychain
-            </label>
+            <Check checked={remember} onChange={setRemember} label="Remember in the system keychain" />
           )}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => closePane(pane.id)}>Cancel</Button>
@@ -311,10 +303,10 @@ function Overlay({ pane, dark }: { pane: PaneState; dark: boolean }) {
   return (
     <Card tone="bad">
       <div className="flex items-start gap-3">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-bad"><AlertTriangle size={18} /></div>
+        <AlertTriangle size={26} className="shrink-0 text-bad" strokeWidth={1.6} />
         <div className="min-w-0">
-          <div className="text-[14px] font-semibold">Couldn't open this session</div>
-          <p className="mt-1 break-words text-[12.5px] text-mute">{err.message}</p>
+          <div className="text-[13px] font-semibold">Couldn't open this session</div>
+          <p className="mt-1 break-words text-[12px] text-muteddd">{err.message}</p>
         </div>
       </div>
       <div className="mt-4 flex justify-end gap-2">

@@ -51,6 +51,7 @@ pub fn run() {
             data::frontend_log,
             term::shells_list,
             term::term_open_local,
+            term::term_open_client,
             term::term_open_linux,
             term::term_open_container,
             term::term_open_wsl,

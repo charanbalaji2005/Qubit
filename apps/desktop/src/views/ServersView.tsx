@@ -1,5 +1,4 @@
 import { ask } from "@tauri-apps/plugin-dialog";
-import clsx from "clsx";
 import { Cloud, Copy, Download, Pencil, Plus, Server, Stethoscope, Trash2, Zap } from "lucide-react";
 import { Fragment, useState } from "react";
 import { DoctorSteps } from "../components/ConnectionDialog";
@@ -47,15 +46,15 @@ export function ServersView() {
 
   return (
     <div className="scroll-thin h-full overflow-y-auto">
-      <div className="mx-auto max-w-[1100px] space-y-4 p-7">
+      <div className="mx-auto max-w-[1100px] space-y-4 p-5">
         <ViewHeader
           icon="servers"
-          title="Servers & VPS"
+          title="Servers"
           subtitle="Every SSH host you use, from any provider. Secrets live in your OS keychain."
           actions={
             <>
-              <Button icon={<Download size={14} />} onClick={startImport}>Import ~/.ssh/config</Button>
-              <Button variant="primary" icon={<Plus size={14} />} onClick={() => editConnection(newProfile())}>New connection</Button>
+              <Button icon={<Download size={13} />} onClick={startImport}>Import ~/.ssh/config…</Button>
+              <Button variant="primary" icon={<Plus size={13} />} onClick={() => editConnection(newProfile())}>New SSH session…</Button>
             </>
           }
         />
@@ -64,14 +63,14 @@ export function ServersView() {
           {connections.length === 0 ? (
             <Empty icon={<Server size={18} />} title="No servers yet">Add a VPS by IP or hostname, or import the hosts you already have in ~/.ssh/config.</Empty>
           ) : (
-            <table className="w-full text-[12.5px]">
+            <table className="w-full text-[12px]">
               <thead>
-                <tr className="text-left text-[11px] uppercase tracking-wider text-faint">
-                  <th className="pb-2 font-semibold">Name</th>
-                  <th className="pb-2 font-semibold">Address</th>
-                  <th className="pb-2 font-semibold">Auth</th>
-                  <th className="pb-2 font-semibold">Label</th>
-                  <th className="pb-2 font-semibold">Last used</th>
+                <tr className="border-b border-border text-left text-[11.5px] text-muted">
+                  <th className="py-1 pr-3 font-normal">Name</th>
+                  <th className="py-1 pr-3 font-normal">Address</th>
+                  <th className="py-1 pr-3 font-normal">Auth</th>
+                  <th className="py-1 pr-3 font-normal">Label</th>
+                  <th className="py-1 pr-3 font-normal">Last used</th>
                   <th />
                 </tr>
               </thead>
@@ -80,25 +79,25 @@ export function ServersView() {
                   const jump = c.jumpId ? connections.find((x) => x.id === c.jumpId) : null;
                   return (
                     <Fragment key={c.id}>
-                      <tr className="group border-t border-line">
-                        <td className="py-2.5 pr-3">
+                      <tr className="group border-b border-border hover:bg-raised">
+                        <td className="py-1.5 pr-3">
                           <div className="flex items-center gap-2">
                             <span className="relative">
-                              <DistroBadge id={distroFromOs(Object.values(panes).find((p) => p.spec.type === "ssh" && p.spec.profile.id === c.id && p.os)?.os) ?? "linux"} size={22} />
-                              <span className={clsx("absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full ring-2 ring-white", open.has(c.id) ? "bg-ok" : "bg-black/20")} />
+                              <DistroBadge id={distroFromOs(Object.values(panes).find((p) => p.spec.type === "ssh" && p.spec.profile.id === c.id && p.os)?.os) ?? "linux"} size={16} />
+                              {open.has(c.id) && <span className="absolute -bottom-0.5 -right-0.5 h-[7px] w-[7px] rounded-full bg-ok ring-1 ring-bg" />}
                             </span>
                             <span className="font-medium">{c.name}</span>
                             {c.folder && <span className="text-[11px] text-faint">{c.folder}</span>}
                           </div>
                         </td>
-                        <td className="py-2.5 pr-3 font-mono text-[11.5px] text-ink-2">
+                        <td className="py-1.5 pr-3 font-mono text-[11.5px] text-fg-2">
                           {c.username}@{c.host}{c.port !== 22 ? `:${c.port}` : ""}
                           {jump && <span className="ml-1.5 text-faint">via {jump.name}</span>}
                         </td>
-                        <td className="py-2.5 pr-3 text-ink-2">{AUTH_LABEL[c.auth]}{c.hasSecret && <span className="ml-1 text-[10.5px] text-faint">· saved</span>}</td>
-                        <td className="py-2.5 pr-3">{c.env !== "none" ? <Badge tone={ENV_TONE[c.env]}>{c.env}</Badge> : <span className="text-faint">—</span>}</td>
-                        <td className="py-2.5 pr-3 text-mute">{ago(c.lastUsedAt)}</td>
-                        <td className="py-2.5 text-right">
+                        <td className="py-1.5 pr-3 text-fg-2">{AUTH_LABEL[c.auth]}{c.hasSecret && <span className="ml-1 text-[10.5px] text-faint">· saved</span>}</td>
+                        <td className="py-1.5 pr-3">{c.env !== "none" ? <Badge tone={ENV_TONE[c.env]}>{c.env}</Badge> : <span className="text-faint">—</span>}</td>
+                        <td className="py-1.5 pr-3 text-muted">{ago(c.lastUsedAt)}</td>
+                        <td className="py-1.5 text-right">
                           <div className="flex justify-end gap-1 opacity-70 group-hover:opacity-100">
                             <Button size="sm" variant="ghost" icon={<Stethoscope size={13} />} onClick={() => runDoctor(c)}>Test</Button>
                             <Button
@@ -119,7 +118,7 @@ export function ServersView() {
                               icon={<Trash2 size={13} />}
                               aria-label="Delete"
                               onClick={async () => {
-                                                                if (await ask(`Delete "${c.name}"?`, { title: "Delete connection", kind: "warning", okLabel: "Delete" })) {
+                                if (await ask(`Delete "${c.name}"?`, { title: "Delete connection", kind: "warning", okLabel: "Delete" })) {
                                   await api.deleteConnection(c.id).catch((e) => toast("error", errorMessage(e)));
                                   refreshConnections();
                                 }
@@ -144,14 +143,14 @@ export function ServersView() {
           )}
         </Section>
 
-        <Section title={<span className="flex items-center gap-2"><Cloud size={15} /> Cloud accounts</span>} actions={<Badge>Milestone 2</Badge>}>
-          <p className="text-[12.5px] text-mute">
+        <Section title={<span className="flex items-center gap-1.5"><Cloud size={14} className="text-[#a87ff0]" /> Cloud accounts</span>} actions={<Badge tone="info">Planned</Badge>}>
+          <p className="text-[12px] text-muted">
             Creating, resizing and deleting instances through provider APIs (with cost estimates and confirmation before anything billable) is planned for the next milestone.
-            Until then, servers from every provider below work today over SSH: paste the IP your provider gives you into <b className="text-ink">New connection</b>.
+            Until then, servers from every provider below work today over SSH: paste the IP your provider gives you into <b className="font-semibold text-fg">New SSH session</b>.
           </p>
           <div className="mt-3 flex flex-wrap gap-1.5">
             {PROVIDERS.map((p) => (
-              <span key={p} className="rounded-md border border-line bg-white/70 px-2 py-1 text-[11.5px] text-ink-2">{p}</span>
+              <span key={p} className="rounded-[2px] border border-border bg-bg px-1.5 py-0.5 text-[11.5px] text-fg-2">{p}</span>
             ))}
           </div>
         </Section>
@@ -187,11 +186,11 @@ export function ServersView() {
           }
         >
           {importing.length === 0 ? (
-            <div className="py-6 text-center text-[12.5px] text-mute">No concrete Host entries found.</div>
+            <div className="py-6 text-center text-[12px] text-muted">No concrete Host entries found.</div>
           ) : (
-            <div className="divide-y divide-line">
+            <div className="divide-y divide-border">
               {importing.map((h) => (
-                <label key={h.alias} className="flex items-center gap-3 py-2 text-[12.5px]">
+                <label key={h.alias} className="flex items-center gap-3 py-2 text-[12px]">
                   <input
                     type="checkbox"
                     checked={picked.has(h.alias)}
@@ -203,7 +202,7 @@ export function ServersView() {
                     }}
                   />
                   <span className="w-40 truncate font-medium">{h.alias}</span>
-                  <span className="flex-1 truncate font-mono text-[11.5px] text-mute">
+                  <span className="flex-1 truncate font-mono text-[11.5px] text-muted">
                     {h.user ? `${h.user}@` : ""}{h.hostName ?? h.alias}{h.port ? `:${h.port}` : ""}
                     {h.proxyJump ? ` via ${h.proxyJump}` : ""}
                   </span>

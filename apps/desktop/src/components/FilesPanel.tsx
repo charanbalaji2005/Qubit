@@ -2,7 +2,7 @@ import clsx from "clsx";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { ask, open as openFile, save as saveFile } from "@tauri-apps/plugin-dialog";
-import { ArrowUp, CheckCircle2, ChevronRight, Download, Eye, EyeOff, File, FileCode, Folder, FolderPlus, Home, Link2, Loader2, Pencil, RefreshCw, ShieldCheck, Trash2, Upload, X } from "lucide-react";
+import { ArrowUp, CheckCircle2, Download, Eye, EyeOff, File, FileCode, Folder, FolderPlus, Home, Link2, Loader2, Pencil, RefreshCw, ShieldCheck, TextCursorInput, Trash2, Upload, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, errorMessage, type RemoteEntry } from "../lib/api";
 import { bytes, joinPath, mode, parentPath } from "../lib/format";
@@ -29,8 +29,8 @@ export function FilesPanel() {
   const sid = pane?.spec.type === "ssh" && pane.status === "open" ? pane.sessionId : null;
   if (!sid || !pane) {
     return (
-      <Empty icon={<Folder size={18} />} title="No remote files">
-        Open an SSH session and its SFTP file browser appears here, following the active tab.
+      <Empty icon={<Folder size={22} />} title="No SFTP session">
+        Connect to an SSH server and its files appear here, following the active tab.
       </Empty>
     );
   }
@@ -48,8 +48,11 @@ function Browser({ sid, host }: { sid: string; host: string }) {
   const [transfers, setTransfers] = useState<Transfer[]>([]);
   const [editing, setEditing] = useState<{ path: string; text: string; original: string } | null>(null);
   const [dropping, setDropping] = useState(false);
+  const [pathInput, setPathInput] = useState("");
   const pathRef = useRef(path);
   pathRef.current = path;
+  useEffect(() => setPathInput(path), [path]);
+  const selectedEntry = entries.find((e) => e.path === selected) ?? null;
 
   const load = useCallback(
     async (p: string) => {
@@ -142,26 +145,19 @@ function Browser({ sid, host }: { sid: string; host: string }) {
     }
   };
 
-  const visible = entries.filter((e) => showHidden || !e.hidden);
+  const visible = entries
+    .filter((e) => showHidden || !e.hidden)
+    .sort((a, b) => Number(b.kind === "dir") - Number(a.kind === "dir") || a.name.localeCompare(b.name));
   const crumbs = path.split("/").filter(Boolean);
+  const rowBtn = "rounded-[2px] p-0.5 text-fg-2 hover:bg-hover hover:text-fg";
 
   return (
-    <div className="relative flex h-full min-h-0 flex-col">
-      <div className="flex items-center gap-0.5 px-2 pt-2">
-        <IconButton label="Up" onClick={() => load(parentPath(path))}><ArrowUp size={14} /></IconButton>
-        <IconButton label="Home" onClick={() => load("")}><Home size={14} /></IconButton>
-        <IconButton label="Refresh" onClick={() => load(path)}>{loading ? <Loader2 size={14} className="anim-spin" /> : <RefreshCw size={14} />}</IconButton>
-        <div className="flex-1" />
-        <IconButton label={showHidden ? "Hide hidden files" : "Show hidden files"} onClick={() => setShowHidden(!showHidden)}>{showHidden ? <Eye size={14} /> : <EyeOff size={14} />}</IconButton>
-        <IconButton
-          label="New folder"
-          onClick={async () => {
-            const name = await promptText("New folder", "", "Folder name");
-            if (name) act(() => api.sftpMkdir(sid, joinPath(path, name)));
-          }}
-        >
-          <FolderPlus size={14} />
-        </IconButton>
+    <div className="relative flex h-full min-h-0 flex-1 flex-col">
+      <div className="flex h-[26px] shrink-0 items-center gap-0.5 border-b border-border px-1">
+        <IconButton label="Parent folder" onClick={() => load(parentPath(path))}><ArrowUp size={14} /></IconButton>
+        <IconButton label="Home folder" onClick={() => load("")}><Home size={14} /></IconButton>
+        <IconButton label="Refresh" onClick={() => load(path)}>{loading ? <Loader2 size={14} className="anim-spin" /> : <RefreshCw size={13} />}</IconButton>
+        <span className="mx-0.5 h-4 w-px bg-border" />
         <IconButton
           label="Upload files"
           onClick={async () => {
@@ -169,83 +165,102 @@ function Browser({ sid, host }: { sid: string; host: string }) {
             if (f) upload(Array.isArray(f) ? f : [f]);
           }}
         >
-          <Upload size={14} />
+          <Upload size={13} className="text-ok" />
+        </IconButton>
+        <IconButton label="Download selected file" disabled={!selectedEntry || selectedEntry.kind !== "file"} onClick={() => selectedEntry && download(selectedEntry)}>
+          <Download size={13} className="text-info" />
+        </IconButton>
+        <IconButton
+          label="New folder"
+          onClick={async () => {
+            const name = await promptText("New folder", "", "Folder name");
+            if (name) act(() => api.sftpMkdir(sid, joinPath(path, name)));
+          }}
+        >
+          <FolderPlus size={13} className="text-[#f2c443]" />
+        </IconButton>
+        <div className="flex-1" />
+        <IconButton label={showHidden ? "Hide hidden files" : "Show hidden files"} active={showHidden} onClick={() => setShowHidden(!showHidden)}>
+          {showHidden ? <Eye size={13} /> : <EyeOff size={13} />}
         </IconButton>
       </div>
-      <div className="scroll-thin flex items-center gap-0.5 overflow-x-auto px-3 py-1.5 font-mono text-[11.5px] text-mute">
-        <button className="hover:text-ink" onClick={() => load("/")}>/</button>
-        {crumbs.map((c, i) => (
-          <span key={i} className="flex shrink-0 items-center gap-0.5">
-            {i > 0 && <ChevronRight size={11} className="text-faint" />}
-            <button className="hover:text-ink" onClick={() => load("/" + crumbs.slice(0, i + 1).join("/"))}>{c}</button>
-          </span>
-        ))}
+      <form
+        className="shrink-0 border-b border-border p-1"
+        onSubmit={(e) => {
+          e.preventDefault();
+          load(pathInput.trim() || "/");
+        }}
+      >
+        <input
+          value={pathInput}
+          spellCheck={false}
+          onChange={(e) => setPathInput(e.target.value)}
+          title={crumbs.length ? path : "/"}
+          className="h-[22px] w-full rounded-[2px] border border-border-strong bg-[#1b1b1c] px-1.5 font-mono text-[11.5px] text-fg outline-none focus:border-accent"
+        />
+      </form>
+      {error && <div className="shrink-0 border-b border-border px-2 py-1.5 text-[11.5px] text-bad">{error}</div>}
+      <div className="flex h-[20px] shrink-0 items-center border-b border-border bg-chrome px-2 text-[11px] text-muted">
+        <span className="flex-1">Name</span>
+        <span className="w-[64px] text-right">Size</span>
+        <span className="w-[74px] pl-2">Perms</span>
       </div>
-      {error && <div className="mx-2 mb-1 rounded-lg bg-red-500/[0.06] px-2.5 py-1.5 text-[12px] text-red-800">{error}</div>}
-      <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-1.5">
+      <div className="scroll-thin min-h-0 flex-1 overflow-y-auto">
         {visible.map((e) => (
           <div
             key={e.path}
             onClick={() => setSelected(e.path)}
             onDoubleClick={() => (e.kind === "dir" || e.kind === "symlink" ? load(e.path) : download(e))}
-            className={clsx("group flex h-8 cursor-default items-center gap-2 rounded-md px-2 text-[12.5px]", selected === e.path ? "bg-black/[0.06]" : "hover:bg-black/[0.035]")}
-            title={`${e.path}\n${mode(e.mode, e.kind === "dir")} ${e.owner ?? e.uid ?? ""}:${e.group ?? e.gid ?? ""}`}
+            className={clsx("group flex h-[21px] cursor-default items-center gap-1.5 px-2", selected === e.path ? "bg-select" : "hover:bg-raised")}
+            title={`${e.path}\n${mode(e.mode, e.kind === "dir")}  ${e.owner ?? e.uid ?? ""}:${e.group ?? e.gid ?? ""}${e.mtime ? `\nModified ${new Date(e.mtime * 1000).toLocaleString()}` : ""}`}
           >
-            <span className="shrink-0 text-mute">
+            <span className="shrink-0">
               {e.kind === "dir" ? (
-                <Folder size={16} className="text-amber-500" fill="#fbbf2455" />
+                <Folder size={14} color="#f2c443" fill="#f2c44333" />
               ) : e.kind === "symlink" ? (
-                <Link2 size={15} className="text-teal-600" />
-              ) : /\.(sh|py|js|ts|json|ya?ml|toml|conf|ini|env|rs|go)$/.test(e.name) ? (
-                <FileCode size={15} className="text-blue-600" />
-              ) : /\.(log|txt|md)$/.test(e.name) ? (
-                <File size={15} className="text-slate-500" />
+                <Link2 size={14} className="text-[#2ec4b6]" />
+              ) : /\.(sh|py|js|ts|json|ya?ml|toml|conf|ini|env|rs|go|c|h|cpp|java|rb|php)$/.test(e.name) ? (
+                <FileCode size={14} className="text-info" />
               ) : (
-                <File size={15} className="text-violet-500" />
+                <File size={14} className="text-muted" />
               )}
             </span>
-            <span className={clsx("min-w-0 flex-1 truncate", e.hidden && "text-mute")}>{e.name}</span>
-            <span className="shrink-0 font-mono text-[10.5px] text-faint group-hover:hidden">{e.kind === "dir" ? mode(e.mode, true).slice(1, 4) : bytes(e.size)}</span>
+            <span className={clsx("min-w-0 flex-1 truncate", e.hidden && "text-muted")}>{e.name}</span>
             <span className="hidden shrink-0 items-center gap-0.5 group-hover:flex">
-              {e.kind === "file" && (
-                <>
-                  <button aria-label="Download" title="Download" className="rounded p-0.5 hover:bg-black/[0.07]" onClick={(ev) => { ev.stopPropagation(); download(e); }}><Download size={13} /></button>
-                  {e.size < 2 * 1024 * 1024 && (
-                    <button
-                      aria-label="Edit"
-                      title="Edit"
-                      className="rounded p-0.5 hover:bg-black/[0.07]"
-                      onClick={async (ev) => {
-                        ev.stopPropagation();
-                        try {
-                          const text = await api.sftpReadText(sid, e.path);
-                          setEditing({ path: e.path, text, original: text });
-                        } catch (err) {
-                          toast("error", errorMessage(err));
-                        }
-                      }}
-                    >
-                      <Pencil size={13} />
-                    </button>
-                  )}
-                </>
+              {e.kind === "file" && e.size < 2 * 1024 * 1024 && (
+                <button
+                  aria-label="Edit"
+                  title="Edit"
+                  className={rowBtn}
+                  onClick={async (ev) => {
+                    ev.stopPropagation();
+                    try {
+                      const text = await api.sftpReadText(sid, e.path);
+                      setEditing({ path: e.path, text, original: text });
+                    } catch (err) {
+                      toast("error", errorMessage(err));
+                    }
+                  }}
+                >
+                  <Pencil size={12} />
+                </button>
               )}
               <button
                 aria-label="Rename"
                 title="Rename / move"
-                className="rounded p-0.5 hover:bg-black/[0.07]"
+                className={rowBtn}
                 onClick={async (ev) => {
                   ev.stopPropagation();
                   const to = await promptText(`Rename ${e.name}`, e.name, "New name or absolute path");
                   if (to && to !== e.name) act(() => api.sftpRename(sid, e.path, to.startsWith("/") ? to : joinPath(path, to)));
                 }}
               >
-                <span className="font-mono text-[10px] font-bold">Aa</span>
+                <TextCursorInput size={12} />
               </button>
               <button
                 aria-label="Permissions"
                 title="Change permissions"
-                className="rounded p-0.5 hover:bg-black/[0.07]"
+                className={rowBtn}
                 onClick={async (ev) => {
                   ev.stopPropagation();
                   const cur = e.mode != null ? (e.mode & 0o777).toString(8) : "644";
@@ -253,47 +268,49 @@ function Browser({ sid, host }: { sid: string; host: string }) {
                   if (v && /^[0-7]{3,4}$/.test(v)) act(() => api.sftpChmod(sid, e.path, parseInt(v, 8)));
                 }}
               >
-                <ShieldCheck size={13} />
+                <ShieldCheck size={12} />
               </button>
               <button
                 aria-label="Delete"
                 title="Delete"
-                className="rounded p-0.5 text-bad hover:bg-red-500/10"
+                className="rounded-[2px] p-0.5 text-bad hover:bg-hover"
                 onClick={async (ev) => {
                   ev.stopPropagation();
                   const ok = await ask(`Delete ${e.kind === "dir" ? "the folder" : ""} ${e.path}${e.kind === "dir" ? " and everything in it" : ""} on ${host}?`, { title: "Delete", kind: "warning", okLabel: "Delete" });
                   if (ok) act(() => api.sftpRemove(sid, e.path), `Deleted ${e.name}`);
                 }}
               >
-                <Trash2 size={13} />
+                <Trash2 size={12} />
               </button>
             </span>
+            <span className="w-[64px] shrink-0 text-right font-mono text-[10.5px] text-muted group-hover:hidden">{e.kind === "dir" ? "" : bytes(e.size)}</span>
+            <span className="w-[74px] shrink-0 pl-2 font-mono text-[10.5px] text-faint group-hover:hidden">{mode(e.mode, e.kind === "dir")}</span>
           </div>
         ))}
-        {!loading && visible.length === 0 && !error && <div className="px-3 py-6 text-center text-[12px] text-faint">Empty folder</div>}
+        {!loading && visible.length === 0 && !error && <div className="px-3 py-4 text-center text-[12px] text-faint">Empty folder</div>}
       </div>
       {transfers.length > 0 && (
-        <div className="max-h-[38%] shrink-0 overflow-y-auto border-t border-line px-2 py-1.5 scroll-thin">
-          <div className="flex items-center justify-between px-1 pb-1 text-[10.5px] font-semibold uppercase tracking-wider text-faint">
+        <div className="scroll-thin max-h-[38%] shrink-0 overflow-y-auto border-t border-border">
+          <div className="flex h-[20px] items-center justify-between bg-chrome px-2 text-[11px] text-muted">
             Transfers
-            <button className="normal-case tracking-normal hover:text-ink" onClick={() => setTransfers((t) => t.filter((x) => x.state === "running"))}>Clear</button>
+            <button className="hover:text-fg" onClick={() => setTransfers((t) => t.filter((x) => x.state === "running"))}>Clear finished</button>
           </div>
           {transfers.map((t) => {
             const pctv = t.total ? Math.min(100, (t.done / t.total) * 100) : t.state === "done" ? 100 : 0;
             return (
-              <div key={t.id} className="rounded-md px-1 py-1 text-[11.5px]">
+              <div key={t.id} className="border-b border-border px-2 py-1 text-[11.5px] last:border-0">
                 <div className="flex items-center gap-1.5">
-                  {t.dir === "up" ? <Upload size={11} className="text-mute" /> : <Download size={11} className="text-mute" />}
+                  {t.dir === "up" ? <Upload size={11} className="text-ok" /> : <Download size={11} className="text-info" />}
                   <span className="min-w-0 flex-1 truncate">{t.name}</span>
-                  {t.state === "running" && <span className="font-mono text-faint">{bytes(t.speed)}/s</span>}
-                  {t.state === "done" && (t.verified ? <span className="flex items-center gap-0.5 text-ok" title="SHA-256 matches on both sides"><CheckCircle2 size={12} /> verified</span> : <span className="text-faint">done</span>)}
+                  {t.state === "running" && <span className="font-mono text-muted">{bytes(t.speed)}/s</span>}
+                  {t.state === "done" && (t.verified ? <span className="flex items-center gap-0.5 text-ok" title="SHA-256 matches on both sides"><CheckCircle2 size={11} /> verified</span> : <span className="text-muted">done</span>)}
                   {t.state === "failed" && <span className="text-bad" title={t.error}>failed</span>}
-                  {t.state === "cancelled" && <span className="text-faint">cancelled</span>}
-                  {t.state === "running" && <button aria-label="Cancel transfer" className="rounded p-0.5 hover:bg-black/[0.07]" onClick={() => api.cancelTransfer(t.id)}><X size={11} /></button>}
+                  {t.state === "cancelled" && <span className="text-muted">cancelled</span>}
+                  {t.state === "running" && <button aria-label="Cancel transfer" className={rowBtn} onClick={() => api.cancelTransfer(t.id)}><X size={11} /></button>}
                 </div>
                 {t.state === "running" && (
-                  <div className="mt-1 h-1 overflow-hidden rounded-full bg-black/[0.06]">
-                    <div className="h-full rounded-full bg-ink transition-[width]" style={{ width: `${pctv}%` }} />
+                  <div className="mt-1 h-[4px] border border-border bg-bg">
+                    <div className="h-full bg-accent transition-[width]" style={{ width: `${pctv}%` }} />
                   </div>
                 )}
               </div>
@@ -302,7 +319,7 @@ function Browser({ sid, host }: { sid: string; host: string }) {
         </div>
       )}
       {dropping && (
-        <div className="pointer-events-none absolute inset-2 z-10 flex items-center justify-center rounded-xl border-2 border-dashed border-ink/30 bg-white/80 text-[13px] font-medium">
+        <div className="pointer-events-none absolute inset-1 z-10 flex items-center justify-center border-2 border-dashed border-accent bg-panel/90 text-[12px]">
           Drop to upload to {path}
         </div>
       )}
@@ -315,7 +332,7 @@ function Browser({ sid, host }: { sid: string; host: string }) {
           width={820}
           footer={
             <>
-              <span className="mr-auto self-center text-[11.5px] text-mute">{editing.text !== editing.original ? "Unsaved changes" : "No changes"}</span>
+              <span className="mr-auto self-center text-[11.5px] text-muted">{editing.text !== editing.original ? "Unsaved changes" : "No changes"}</span>
               <Button variant="ghost" onClick={() => setEditing(null)}>Close</Button>
               <Button
                 variant="primary"
@@ -355,7 +372,7 @@ function Browser({ sid, host }: { sid: string; host: string }) {
                 requestAnimationFrame(() => el.setSelectionRange(s + 2, s + 2));
               }
             }}
-            className="h-[52vh] w-full resize-none rounded-lg border border-line bg-black/[0.015] p-3 font-mono text-[12.5px] leading-5 outline-none focus:border-ink/30"
+            className="h-[56vh] w-full resize-none rounded-[2px] border border-border-strong bg-[#141414] p-2 font-mono text-[12.5px] leading-5 text-fg outline-none focus:border-accent"
           />
         </Modal>
       )}

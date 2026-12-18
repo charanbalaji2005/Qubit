@@ -34,7 +34,7 @@ Legend: ✅ yes · 🟡 partial · ⬜ not yet · — not applicable
 | SQLite migrations, audit log | ✅ | ✅ | — | ✅ | |
 | RDP/VNC via the system client | ✅ | ✅ (client selection) | ⬜ | 🟡 | Error path verified; no client installed in the build VM |
 | Container list / start / stop / shell | ✅ | ✅ | ⬜ | ⬜ | |
-| Colored icon system, session banner, New Session picker, Sessions tree, notifications | ✅ | — | — | ✅ | |
+| Classic desktop layout (menu bar, toolbar, side panel, tabs), session banner, Session settings dialog, Sessions tree, notifications | ✅ | — | — | ✅ | |
 | CI (fmt, clippy, tests, audits, 6-target builds), signed releases, SBOM, 700 MB size gate | ✅ | — | — | 🟡 | Workflows written; first run happens on your GitHub repo |
 
 ## Milestone 2 — Cloud & local infrastructure
@@ -52,7 +52,6 @@ Legend: ✅ yes · 🟡 partial · ⬜ not yet · — not applicable
 - CI/CD dashboards (GitHub Actions, GitLab), Git panel.
 - OpenTofu/Terraform plan visualisation with approval gates; Ansible runs.
 - Monaco editor; database clients over SSH tunnels.
-- AI assistant (Ollama / Groq / OpenAI-compatible) with secret redaction and approve-before-run.
 
 ## Milestone 4 — Platform
 

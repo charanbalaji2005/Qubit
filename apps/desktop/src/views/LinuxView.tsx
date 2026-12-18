@@ -3,7 +3,7 @@ import { ask } from "@tauri-apps/plugin-dialog";
 import { Box, CheckCircle2, CircleSlash, Cpu, Info, Layers, Play, RefreshCw, RotateCcw, Square, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { DistroBadge, ViewHeader } from "../components/icons";
-import { detectRuntimesCached } from "../components/RightPanel";
+import { detectRuntimesCached } from "../lib/runtime";
 import { Badge, Button, Field, Input, Section } from "../components/ui";
 import { api, errorMessage, type ContainerInfo, type Distro, type RuntimeReport } from "../lib/api";
 import { bytes } from "../lib/format";
@@ -11,13 +11,13 @@ import { useApp } from "../store/app";
 
 function RuntimeCard({ name, ok, detail, sub }: { name: string; ok: boolean | null; detail: string; sub?: string }) {
   return (
-    <div className="flex items-start gap-3 rounded-xl border border-line bg-white/70 p-3">
-      <div className={clsx("mt-0.5", ok ? "text-ok" : ok === false ? "text-faint" : "text-mute")}>
+    <div className="flex items-start gap-3 rounded-[2px] border border-border bg-bg p-2.5">
+      <div className={clsx("mt-0.5", ok ? "text-ok" : ok === false ? "text-faint" : "text-muted")}>
         {ok ? <CheckCircle2 size={17} /> : <CircleSlash size={17} />}
       </div>
       <div className="min-w-0">
         <div className="text-[13px] font-semibold">{name}</div>
-        <div className="text-[12px] text-mute">{detail}</div>
+        <div className="text-[12px] text-muted">{detail}</div>
         {sub && <div className="mt-0.5 truncate text-[11px] text-faint">{sub}</div>}
       </div>
     </div>
@@ -78,7 +78,7 @@ export function LinuxView() {
 
   return (
     <div className="scroll-thin h-full overflow-y-auto">
-      <div className="mx-auto max-w-[1100px] space-y-4 p-7">
+      <div className="mx-auto max-w-[1100px] space-y-4 p-5">
         <ViewHeader
           icon="local"
           title="Install / Manage Linux"
@@ -102,7 +102,7 @@ export function LinuxView() {
             <RuntimeCard name="Podman" ok={podman?.running ?? false} detail={podman?.running ? `Version ${podman.version}` : podman?.installed ? podman.detail ?? "Installed, not running" : "Not installed"} sub="Daemonless, rootless containers" />
           </div>
           {report && !anyEngine && !wsl?.available && (
-            <div className="mt-3 flex items-start gap-2 rounded-lg bg-black/[0.03] px-3 py-2 text-[12.5px] text-ink-2">
+            <div className="mt-3 flex items-start gap-2 rounded-[2px] bg-bg px-3 py-2 text-[12px] text-fg-2">
               <Info size={14} className="mt-0.5 shrink-0" />
               <span>
                 Nothing to run Linux with yet. On Windows run <code className="font-mono">wsl --install</code> in an admin PowerShell and restart; on any OS install Docker Engine or Podman. Then press Re-detect.
@@ -117,19 +117,19 @@ export function LinuxView() {
             actions={
               <div className="flex items-center gap-2">
                 {report.engines.filter((e) => e.running).length > 1 && (
-                  <div className="flex rounded-lg bg-black/[0.05] p-0.5">
+                  <div className="flex rounded-[2px] bg-bg p-0.5">
                     {report.engines.filter((e) => e.running).map((e) => (
-                      <button key={e.engine} onClick={() => setEngine(e.engine)} className={clsx("h-6 rounded-md px-2 text-[11.5px] font-medium capitalize", engine === e.engine ? "bg-white shadow-sm" : "text-mute")}>{e.engine}</button>
+                      <button key={e.engine} onClick={() => setEngine(e.engine)} className={clsx("h-6 rounded-[2px] px-2 text-[11.5px] font-medium capitalize", engine === e.engine ? "bg-raised text-fg" : "text-muted")}>{e.engine}</button>
                     ))}
                   </div>
                 )}
               </div>
             }
           >
-            <div className="mb-3 flex items-end gap-3 rounded-lg bg-black/[0.025] p-3">
+            <div className="mb-3 flex items-end gap-3 rounded-[2px] bg-bg p-3">
               <Field label="Memory limit (MB)" className="w-40"><Input type="number" min={64} placeholder="no limit" value={memory} onChange={(e) => setMemory(e.target.value)} /></Field>
               <Field label="CPU limit (cores)" className="w-40"><Input type="number" min={0.1} step={0.5} placeholder="no limit" value={cpus} onChange={(e) => setCpus(e.target.value)} /></Field>
-              <p className="flex-1 text-[11.5px] text-mute">
+              <p className="flex-1 text-[11.5px] text-muted">
                 Applied when an environment is first created. Containers run unprivileged with <code className="font-mono">no-new-privileges</code>, no host folders mounted, and a persistent home volume. They share your host's kernel — they are not separate VMs.
               </p>
             </div>
@@ -137,20 +137,20 @@ export function LinuxView() {
               {distros.map((d) => {
                 const c = containers.find((x) => x.distro === d.id && x.engine === engine);
                 return (
-                  <div key={d.id} className="group flex flex-col rounded-xl border border-line bg-white/75 p-3 transition-shadow hover:shadow-md">
+                  <div key={d.id} className="group flex flex-col rounded-[2px] border border-border bg-bg p-2.5  hover:bg-raised">
                     <div className="flex items-start gap-2.5">
                       <DistroBadge id={d.id} size={36} />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[13.5px] font-semibold">{d.name}</span>
+                          <span className="text-[12px] font-semibold">{d.name}</span>
                           {c && <Badge tone={c.state === "running" ? "ok" : "neutral"}>{c.state}</Badge>}
                         </div>
-                        <div className="text-[11.5px] text-mute">{d.version} · {d.description}</div>
+                        <div className="text-[11.5px] text-muted">{d.version} · {d.description}</div>
                       </div>
                     </div>
                     <div className="mt-2 truncate font-mono text-[10.5px] text-faint" title={d.image}>{d.image.replace(/^docker\.io\/(library\/)?/, "")}</div>
-                    <div className="mt-1 flex items-center gap-1.5 text-[11px] text-mute"><Box size={11} /> {d.packageManager}</div>
-                    {d.note && <div className="mt-1 text-[11px] text-mute">{d.note}</div>}
+                    <div className="mt-1 flex items-center gap-1.5 text-[11px] text-muted"><Box size={11} /> {d.packageManager}</div>
+                    {d.note && <div className="mt-1 text-[11px] text-muted">{d.note}</div>}
                     <div className="mt-auto flex items-center gap-1 pt-3">
                       <Button size="sm" variant="primary" icon={<Play size={12} />} disabled={!engine} onClick={() => launch(d)}>
                         {c ? "Open" : "Install & open"}
@@ -187,7 +187,7 @@ export function LinuxView() {
                 );
               })}
             </div>
-            <p className="mt-3 text-[11.5px] text-mute">
+            <p className="mt-3 text-[11.5px] text-muted">
               The first launch downloads the official image; the terminal shows the real download progress and size. Images come from each project's official registry.
             </p>
           </Section>
@@ -198,18 +198,18 @@ export function LinuxView() {
             {wsl?.distros.length ? (
               <div className="mb-3 grid grid-cols-3 gap-2">
                 {wsl.distros.map((d) => (
-                  <button key={d.name} onClick={() => openTab({ type: "wsl", name: d.name, install: false })} className="flex items-center gap-2 rounded-xl border border-line bg-white/75 p-3 text-left hover:shadow-md">
-                    <Layers size={16} className="text-mute" />
+                  <button key={d.name} onClick={() => openTab({ type: "wsl", name: d.name, install: false })} className="flex items-center gap-2 rounded-[2px] border border-border bg-bg p-2.5 text-left hover:bg-raised">
+                    <Layers size={16} className="text-muted" />
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[13px] font-semibold">{d.name}{d.isDefault && <span className="ml-1.5 text-[10.5px] font-normal text-faint">default</span>}</div>
-                      <div className="text-[11.5px] text-mute">WSL {d.version} · {d.state}</div>
+                      <div className="text-[11.5px] text-muted">WSL {d.version} · {d.state}</div>
                     </div>
                     <Play size={13} />
                   </button>
                 ))}
               </div>
             ) : null}
-            <div className="text-[12px] text-mute">Install from Microsoft's catalog (runs <code className="font-mono">wsl --install -d …</code> in a terminal so you see every step):</div>
+            <div className="text-[12px] text-muted">Install from Microsoft's catalog (runs <code className="font-mono">wsl --install -d …</code> in a terminal so you see every step):</div>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {distros.filter((d) => d.wslName).map((d) => (
                 <Button key={d.id} size="sm" onClick={() => openTab({ type: "wsl", name: d.wslName!, install: true })}>

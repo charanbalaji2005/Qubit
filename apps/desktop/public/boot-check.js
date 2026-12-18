@@ -12,7 +12,7 @@
     log(errors.length ? "error" : "info", "boot: root children=" + (root ? root.childElementCount : -1) + " errors=" + errors.join(" | "));
     if (!root || root.childElementCount > 0) return;
     var pre = document.createElement("pre");
-    pre.style.cssText = "margin:32px;white-space:pre-wrap;font:12px monospace;color:#b91c1c";
+    pre.style.cssText = "margin:32px;white-space:pre-wrap;font:12px monospace;color:#f0544f";
     pre.textContent = "Qubit's interface failed to start.\n\n" + (errors.join("\n") || "No error was reported.") + "\n\n" + navigator.userAgent;
     document.body.appendChild(pre);
   }

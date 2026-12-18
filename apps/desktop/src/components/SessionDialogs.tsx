@@ -1,13 +1,14 @@
-// "New session" picker (MobaXterm-style) and the RDP/VNC launcher.
+// "Session settings" dialog (pick a session type, fill its basic settings) and
+// the RDP/VNC launcher.
 import clsx from "clsx";
-import { Box, Cable, ChevronLeft, Globe, Layers, MonitorSmartphone, Radio, Server, Terminal, Zap, type LucideIcon } from "lucide-react";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { Box, Cable, FolderSync, FolderLock, Globe, Layers, Monitor, MonitorSmartphone, Radio, Server, SquareTerminal, Terminal, Unplug, X, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, errorMessage, newProfile } from "../lib/api";
+import { useRuntime } from "../lib/runtime";
 import { useApp } from "../store/app";
-import { IconTile, type Tone } from "./icons";
-import { useRuntime } from "./RightPanel";
-import { parseQuick } from "./Sidebar";
-import { Button, Field, Input, Modal } from "./ui";
+import { AppIcon, PALETTE } from "./icons";
+import { Button, Check, Field, Input, Modal, Section } from "./ui";
 
 export interface RemoteBookmark {
   protocol: "rdp" | "vnc";
@@ -37,6 +38,22 @@ export async function launchRemote(b: Omit<RemoteBookmark, "at">) {
   }
 }
 
+function RemoteFields({ protocol, host, port, user, setHost, setPort, setUser, autoFocus }: {
+  protocol: "rdp" | "vnc"; host: string; port: string; user: string;
+  setHost: (v: string) => void; setPort: (v: string) => void; setUser: (v: string) => void; autoFocus?: boolean;
+}) {
+  const def = protocol === "rdp" ? 3389 : 5900;
+  return (
+    <div className="grid grid-cols-6 gap-x-3 gap-y-2.5">
+      <Field label="Remote host *" className="col-span-4"><Input autoFocus={autoFocus} value={host} placeholder="10.0.0.20 or desktop.example.com" onChange={(e) => setHost(e.target.value)} /></Field>
+      <Field label="Port" className="col-span-2"><Input type="number" value={port} placeholder={String(def)} onChange={(e) => setPort(e.target.value)} /></Field>
+      <Field label="Username (optional)" className="col-span-4" hint="The password is typed in the remote desktop client; Qubit never stores it.">
+        <Input value={user} onChange={(e) => setUser(e.target.value)} />
+      </Field>
+    </div>
+  );
+}
+
 export function RemoteDesktopDialog() {
   const d = useApp((s) => s.remoteDialog);
   const setRemoteDialog = useApp((s) => s.setRemoteDialog);
@@ -54,10 +71,10 @@ export function RemoteDesktopDialog() {
     }
   }, [d]);
   if (!d) return null;
-  const def = protocol === "rdp" ? 3389 : 5900;
   const go = async () => {
+    if (!host.trim()) return;
     setBusy(true);
-    const ok = await launchRemote({ protocol, host: host.trim(), port: Number(port) || def, username: user.trim() || undefined });
+    const ok = await launchRemote({ protocol, host: host.trim(), port: Number(port) || (protocol === "rdp" ? 3389 : 5900), username: user.trim() || undefined });
     setBusy(false);
     if (ok) setRemoteDialog(null);
   };
@@ -65,170 +82,300 @@ export function RemoteDesktopDialog() {
     <Modal
       open
       onOpenChange={(o) => !o && setRemoteDialog(null)}
-      title={<span className="flex items-center gap-2.5"><IconTile icon={MonitorSmartphone} tone={protocol === "rdp" ? "blue" : "violet"} size={26} /> Remote desktop</span>}
-      description="Opens the session in your system's remote desktop client (Remote Desktop Connection, Screen Sharing, FreeRDP, Remmina, TigerVNC…)."
-      width={480}
+      title={`Remote desktop — ${protocol.toUpperCase()}`}
+      icon={<AppIcon id="remote" size={14} />}
+      width={500}
       footer={
         <>
-          <Button variant="ghost" onClick={() => setRemoteDialog(null)}>Cancel</Button>
-          <Button variant="primary" loading={busy} disabled={!host.trim()} onClick={go}>Open {protocol.toUpperCase()}</Button>
+          <Button onClick={() => setRemoteDialog(null)}>Cancel</Button>
+          <Button variant="primary" loading={busy} disabled={!host.trim()} onClick={go}>OK</Button>
         </>
       }
     >
-      <div className="mb-3 grid grid-cols-2 gap-1 rounded-xl bg-black/[0.05] p-1">
-        {(["rdp", "vnc"] as const).map((p) => (
-          <button key={p} onClick={() => setProtocol(p)} className={clsx("h-8 rounded-lg text-[12.5px] font-semibold", protocol === p ? "bg-white shadow-sm" : "text-mute")}>
-            {p === "rdp" ? "RDP (Windows)" : "VNC (Linux / macOS)"}
-          </button>
-        ))}
-      </div>
-      <form className="grid grid-cols-6 gap-3" onSubmit={(e) => { e.preventDefault(); go(); }}>
-        <Field label="Host" className="col-span-4"><Input autoFocus value={host} placeholder="10.0.0.20 or desktop.example.com" onChange={(e) => setHost(e.target.value)} /></Field>
-        <Field label="Port" className="col-span-2"><Input type="number" value={port} placeholder={String(def)} onChange={(e) => setPort(e.target.value)} /></Field>
-        <Field label="Username (optional)" className="col-span-6" hint="The password is entered in the remote desktop client, never stored by Qubit.">
-          <Input value={user} onChange={(e) => setUser(e.target.value)} />
-        </Field>
+      <form onSubmit={(e) => { e.preventDefault(); go(); }}>
+        <div className="mb-3 flex gap-4 text-[12px]">
+          {(["rdp", "vnc"] as const).map((p) => (
+            <label key={p} className="flex items-center gap-1.5 text-fg-2">
+              <input type="radio" name="proto" checked={protocol === p} onChange={() => setProtocol(p)} />
+              {p === "rdp" ? "RDP (Windows desktops)" : "VNC (Linux / macOS desktops)"}
+            </label>
+          ))}
+        </div>
+        <Section title={`Basic ${protocol.toUpperCase()} settings`}>
+          <RemoteFields protocol={protocol} host={host} port={port} user={user} setHost={setHost} setPort={setPort} setUser={setUser} autoFocus />
+        </Section>
+        <p className="mt-3 text-[11.5px] text-muted">
+          Opens in your system's remote desktop client (Remote Desktop Connection, Screen Sharing, FreeRDP, Remmina, TigerVNC). To reach a desktop on a private network, create an SSH tunnel to port {protocol === "rdp" ? 3389 : 5900} under Tunneling and connect to 127.0.0.1.
+        </p>
         <button type="submit" className="hidden" />
       </form>
-      <p className="mt-3 rounded-lg bg-black/[0.03] px-3 py-2 text-[11.5px] text-mute">
-        Tip: to reach a desktop on a private network, create an SSH tunnel to port {def} in Tools → Tunnels and connect to 127.0.0.1.
-      </p>
     </Modal>
   );
 }
 
-interface Kind {
-  id: string;
-  label: string;
-  hint: string;
-  icon: LucideIcon;
-  tone: Tone;
-  disabled?: string;
-}
+const clients = {
+  sftp: ["SFTP", 22, "Interactive OpenSSH file transfer. Use SSH for the graphical file panel."],
+  ftp: ["FTP", 21, "Uses the system FTP client on port 21. Traffic and credentials are unencrypted."],
+  telnet: ["Telnet", 23, "Requires a Telnet client. Traffic and credentials are unencrypted."],
+  rlogin: ["Rlogin", 513, "Requires rlogin. This legacy protocol is unencrypted."],
+  serial: ["Serial", 9600, "Use COM3 on Windows with PuTTY Plink, or /dev/ttyUSB0 on Linux with picocom. 8 data bits, no parity, 1 stop bit."],
+  mosh: ["Mosh", 22, "Requires mosh locally and mosh-server on the destination. Enter the SSH port."],
+  x11: ["X11", 22, "OpenSSH with X11 forwarding. Start a local X server and configure DISPLAY before launching Qubit."],
+} as const;
+type ClientId = keyof typeof clients;
+type KindId = "ssh" | "local" | "wsl" | "linux" | "rdp" | "vnc" | "browser" | ClientId;
+interface Kind { id: KindId; label: string; icon: LucideIcon; color: string; disabled?: string }
 
 export function NewSessionDialog() {
   const open = useApp((s) => s.newSessionOpen);
+  const preset = useApp((s) => s.sessionPreset);
   const shells = useApp((s) => s.shells);
-  const { setNewSession, openTab, editConnection, setView, setRemoteDialog, toast } = useApp.getState();
+  const { setNewSession, openTab, editConnection, setView, toast } = useApp.getState();
   const runtime = useRuntime();
-  const [step, setStep] = useState<"pick" | "local" | "wsl">("pick");
-  const [quick, setQuick] = useState("");
+  const [kind, setKind] = useState<KindId>("ssh");
+  const [host, setHost] = useState("");
+  const [useUser, setUseUser] = useState(true);
+  const [user, setUser] = useState("root");
+  const [port, setPort] = useState("22");
+  const [shellId, setShellId] = useState<string | null>(null);
+  const [wsl, setWsl] = useState<string | null>(null);
+  const [rPort, setRPort] = useState("");
+  const [rUser, setRUser] = useState("");
+  const [busy, setBusy] = useState(false);
+
   useEffect(() => {
     if (open) {
-      setStep("pick");
-      setQuick("");
+      setKind(preset);
+      setHost("");
+      setPort("22");
+      setRPort("");
+      setRUser("");
     }
-  }, [open]);
+  }, [open, preset]);
   if (!open) return null;
+
   const isWin = runtime?.os === "windows";
+  const clientIcons: Record<ClientId, LucideIcon> = { serial: Cable, mosh: Radio, x11: X, ftp: FolderSync, sftp: FolderLock, telnet: Terminal, rlogin: Unplug };
   const kinds: Kind[] = [
-    { id: "ssh", label: "SSH", hint: "Any VPS or server", icon: Server, tone: "emerald" },
-    { id: "local", label: "Local shell", hint: "PowerShell, bash, zsh…", icon: Terminal, tone: "ink" },
-    { id: "wsl", label: "WSL", hint: "Windows Subsystem for Linux", icon: Layers, tone: "orange", disabled: isWin ? undefined : "Windows only" },
-    { id: "linux", label: "Linux container", hint: "Docker or Podman", icon: Box, tone: "cyan" },
-    { id: "rdp", label: "RDP", hint: "Windows desktops", icon: MonitorSmartphone, tone: "blue" },
-    { id: "vnc", label: "VNC", hint: "Linux / macOS desktops", icon: MonitorSmartphone, tone: "violet" },
-    { id: "serial", label: "Serial", hint: "COM / tty devices", icon: Cable, tone: "slate", disabled: "Planned" },
-    { id: "telnet", label: "Telnet", hint: "Legacy devices", icon: Globe, tone: "slate", disabled: "Planned" },
-    { id: "mosh", label: "Mosh", hint: "Roaming shell", icon: Radio, tone: "slate", disabled: "Planned" },
+    { id: "ssh", label: "SSH", icon: Server, color: PALETTE.green },
+    { id: "local", label: "Shell", icon: SquareTerminal, color: PALETTE.slate },
+    { id: "wsl", label: "WSL", icon: Layers, color: PALETTE.orange, disabled: isWin ? undefined : "WSL is only available on Windows" },
+    { id: "linux", label: "Linux", icon: Box, color: PALETTE.cyan },
+    { id: "rdp", label: "RDP", icon: MonitorSmartphone, color: PALETTE.sky },
+    { id: "vnc", label: "VNC", icon: Monitor, color: PALETTE.violet },
+    { id: "browser", label: "Browser", icon: Globe, color: PALETTE.green },
+    ...(Object.keys(clients) as ClientId[]).map(id => ({
+      id, label: clients[id][0], color: id === "sftp" ? PALETTE.green : id === "ftp" ? PALETTE.orange : id === "serial" ? PALETTE.violet : PALETTE.sky,
+      icon: clientIcons[id],
+    })),
   ];
+  const client = Object.hasOwn(clients, kind) ? clients[kind as ClientId] : null;
+  const fixed = kind === "ftp" || kind === "rlogin";
+  const login = ["mosh","rlogin","x11","sftp"].includes(kind);
   const close = () => setNewSession(false);
-  const pick = (k: Kind) => {
-    if (k.disabled) return;
-    switch (k.id) {
+  const selectedShell = shellId ?? shells.find((s) => s.isDefault)?.id ?? shells[0]?.id ?? null;
+  const distros = runtime?.wsl?.distros ?? [];
+  const selectedWsl = wsl ?? distros.find((d) => d.isDefault)?.name ?? distros[0]?.name ?? null;
+
+  const sshProfile = () => {
+    const p = Number(port) || 22;
+    const username = (useUser && user.trim()) || "root";
+    return newProfile({ name: `${username}@${host.trim()}`, host: host.trim(), port: p, username, auth: "password" });
+  };
+
+  const ok = async () => {
+    if (client) {
+      const value = Number(rPort || client[1]);
+      if (!host.trim() || !Number.isInteger(value) || value < (kind === "serial" ? 50 : 1) || value > (kind === "serial" ? 4000000 : 65535))
+        return toast("error", "Check the destination and port or baud rate.");
+      close();
+      openTab({ type: "client", protocol: kind, host: host.trim(), port: value, user: login ? rUser.trim() : "" });
+      return;
+    }
+    switch (kind) {
+      case "browser": {
+        try {
+          const url = new URL(host.includes("://") ? host.trim() : "https://" + host.trim());
+          if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) throw new Error();
+          await openUrl(url.href);
+          close();
+        } catch { toast("error", "Enter an HTTP or HTTPS address without embedded credentials."); }
+        return;
+      }
       case "ssh":
+        if (!host.trim()) return toast("error", "Enter the remote host");
         close();
-        editConnection(newProfile());
-        break;
+        openTab({ type: "ssh", profile: sshProfile() });
+        return;
       case "local":
-        setStep("local");
-        break;
+        close();
+        openTab({ type: "local", shellId: selectedShell ?? undefined });
+        return;
       case "wsl":
-        setStep("wsl");
-        break;
+        if (!selectedWsl) {
+          close();
+          setView("linux");
+          return;
+        }
+        close();
+        openTab({ type: "wsl", name: selectedWsl, install: false });
+        return;
       case "linux":
         close();
         setView("linux");
-        break;
+        return;
       case "rdp":
-      case "vnc":
-        close();
-        setRemoteDialog({ protocol: k.id });
-        break;
+      case "vnc": {
+        if (!host.trim()) return toast("error", "Enter the remote host");
+        setBusy(true);
+        const done = await launchRemote({ protocol: kind, host: host.trim(), port: Number(rPort) || (kind === "rdp" ? 3389 : 5900), username: rUser.trim() || undefined });
+        setBusy(false);
+        if (done) close();
+        return;
+      }
     }
   };
-  const quickGo = () => {
-    const p = parseQuick(quick);
-    if (!p) return toast("error", "Use user@host or user@host:port");
-    close();
-    openTab({ type: "ssh", profile: newProfile({ name: `${p.username}@${p.host}`, ...p, auth: "password" }) });
-  };
+
+  const okDisabled = (kind === "ssh" || kind === "rdp" || kind === "vnc") && !host.trim();
+
   return (
     <Modal
       open
       onOpenChange={(o) => !o && close()}
-      title={
-        step === "pick" ? "New session" : (
-          <button className="flex items-center gap-1 text-[15px] font-semibold" onClick={() => setStep("pick")}><ChevronLeft size={16} /> {step === "local" ? "Local shell" : "WSL distribution"}</button>
-        )
-      }
-      description={step === "pick" ? "Pick a session type, or type user@host to connect right away." : undefined}
-      width={640}
-    >
-      {step === "pick" && (
+      title="Session settings"
+      icon={<AppIcon id="session" size={14} />}
+      width={968}
+      footer={
         <>
-          <form className="relative mb-4" onSubmit={(e) => { e.preventDefault(); quickGo(); }}>
-            <Zap size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-pink-500" />
-            <Input autoFocus value={quick} onChange={(e) => setQuick(e.target.value)} placeholder="Quick connect: user@host or user@host:port" className="!h-11 !rounded-xl pl-9 text-[14px]" />
-          </form>
-          <div className="grid grid-cols-3 gap-2.5">
-            {kinds.map((k, i) => (
-              <button
-                key={k.id}
-                onClick={() => pick(k)}
-                disabled={!!k.disabled}
-                style={{ animationDelay: `${i * 30}ms` }}
-                className={clsx(
-                  "q-hover q-fade-up flex items-center gap-3 rounded-2xl border border-line bg-white p-3 text-left transition-all",
-                  k.disabled ? "cursor-not-allowed opacity-50" : "hover:-translate-y-0.5 hover:shadow-md",
-                )}
-              >
-                <IconTile icon={k.icon} tone={k.tone} size={36} />
-                <span className="min-w-0">
-                  <span className="block text-[13.5px] font-semibold">{k.label}</span>
-                  <span className="block truncate text-[11.5px] text-mute">{k.disabled ?? k.hint}</span>
-                </span>
-              </button>
-            ))}
-          </div>
+          {kind === "ssh" && (
+            <Button
+              className="mr-auto"
+              title="Open the full editor: key or agent authentication, jump host, folder, environment"
+              onClick={() => {
+                close();
+                editConnection(host.trim() ? { ...sshProfile(), name: "" } : newProfile());
+              }}
+            >
+              Advanced SSH settings…
+            </Button>
+          )}
+          <Button onClick={close}>Cancel</Button>
+          <Button variant="primary" loading={busy} disabled={okDisabled} onClick={ok}>OK</Button>
         </>
-      )}
-      {step === "local" && (
-        <div className="grid grid-cols-2 gap-2">
-          {shells.map((s) => (
-            <button key={s.id} onClick={() => { close(); openTab({ type: "local", shellId: s.id }); }} className="q-hover flex items-center gap-3 rounded-xl border border-line bg-white p-3 text-left hover:shadow-md">
-              <IconTile icon={Terminal} tone={s.kind === "pwsh" || s.kind === "powerShell" ? "blue" : s.kind === "cmd" ? "slate" : s.kind === "zsh" ? "violet" : s.kind === "fish" ? "teal" : "ink"} size={32} />
-              <span className="min-w-0">
-                <span className="block text-[13px] font-semibold">{s.name}{s.isDefault && <span className="ml-1.5 text-[11px] font-normal text-faint">default</span>}</span>
-                <span className="block truncate font-mono text-[11px] text-mute">{s.program}</span>
-              </span>
+      }
+    >
+      <div className="mb-3 grid grid-cols-7 gap-0.5 border-b border-border pb-3 min-[980px]:grid-cols-14">
+        {kinds.map((k) => {
+          const Icon = k.icon;
+          const on = kind === k.id;
+          return (
+            <button
+              key={k.id}
+              onClick={() => { if (!k.disabled) { setKind(k.id); setRPort(""); setRUser(""); if (kind === "serial" || k.id === "serial") setHost(""); } }}
+              disabled={!!k.disabled}
+              title={k.disabled ?? `${k.label} session`}
+              className={clsx(
+                "flex h-[60px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[3px] border text-[11.5px]",
+                on ? "border-accent bg-select text-fg" : "border-transparent text-fg-2 hover:border-border-strong hover:bg-raised",
+                k.disabled && "opacity-35",
+              )}
+            >
+              <Icon size={26} color={k.color} strokeWidth={1.6} />
+              {k.label}
             </button>
-          ))}
-        </div>
-      )}
-      {step === "wsl" && (
-        <div className="grid grid-cols-2 gap-2">
-          {runtime?.wsl?.distros.map((d) => (
-            <button key={d.name} onClick={() => { close(); openTab({ type: "wsl", name: d.name, install: false }); }} className="q-hover flex items-center gap-3 rounded-xl border border-line bg-white p-3 text-left hover:shadow-md">
-              <IconTile icon={Layers} tone="orange" size={32} />
-              <span className="text-[13px] font-semibold">{d.name}<span className="ml-1.5 text-[11px] font-normal text-faint">WSL {d.version}</span></span>
-            </button>
-          ))}
-          <button onClick={() => { close(); setView("linux"); }} className="rounded-xl border border-dashed border-line-2 p-3 text-left text-[12.5px] text-mute hover:bg-black/[0.02]">
-            Install another distribution…
-          </button>
-        </div>
-      )}
+          );
+        })}
+      </div>
+
+      <form onSubmit={(e) => { e.preventDefault(); ok(); }}>
+        {kind === "ssh" && (
+          <Section title="Basic SSH settings">
+            <div className="flex flex-wrap items-end gap-x-4 gap-y-2.5">
+              <Field label="Remote host *" className="w-[260px]">
+                <Input autoFocus value={host} placeholder="203.0.113.10 or vps.example.com" onChange={(e) => setHost(e.target.value)} />
+              </Field>
+              <div className="flex items-end gap-2">
+                <Check checked={useUser} onChange={setUseUser} label="Specify username" className="mb-1" />
+                <Input className="!w-[130px]" disabled={!useUser} value={user} onChange={(e) => setUser(e.target.value)} />
+              </div>
+              <Field label="Port" className="w-[70px]">
+                <Input type="number" min={1} max={65535} value={port} onChange={(e) => setPort(e.target.value)} />
+              </Field>
+            </div>
+            <p className="mt-2.5 text-[11.5px] text-muted">
+              OK connects right away and asks for the password in the terminal. Use <b className="font-semibold text-fg-2">Advanced SSH settings</b> to save the session with a private key, agent, jump host or folder.
+            </p>
+          </Section>
+        )}
+
+        {kind === "browser" && (
+          <Section title="Open in the system browser">
+            <Field label="Web address"><Input autoFocus placeholder="https://example.com" value={host} onChange={e => setHost(e.target.value)} /></Field>
+          </Section>
+        )}
+        {client && (
+          <Section title={client[0] + " session"}>
+            <div className="flex gap-3">
+              <Field className="flex-1" label={kind === "serial" ? "Device" : "Remote host"}>
+                <Input autoFocus value={host} onChange={e => setHost(e.target.value)} placeholder={kind === "serial" ? (isWin ? "COM3" : "/dev/ttyUSB0") : "server.example.com"} />
+              </Field>
+              {login && <Field label="Username (optional)"><Input value={rUser} onChange={e => setRUser(e.target.value)} /></Field>}
+              {!fixed && <Field label={kind === "serial" ? "Baud rate" : "Port"} className="w-28"><Input type="number" placeholder={String(client[1])} value={rPort} onChange={e => setRPort(e.target.value)} /></Field>}
+            </div>
+            <p className="mt-3 text-xs text-muted">{client[2]}</p>
+          </Section>
+        )}
+        {kind === "local" && (
+          <Section title="Local shell">
+            <div className="max-h-[220px] overflow-y-auto rounded-[2px] border border-border bg-bg">
+              {shells.map((s) => (
+                <label key={s.id} onDoubleClick={() => { close(); openTab({ type: "local", shellId: s.id }); }} className={clsx("flex h-[24px] items-center gap-2 px-2", selectedShell === s.id ? "bg-select" : "hover:bg-raised")}>
+                  <input type="radio" name="shell" checked={selectedShell === s.id} onChange={() => setShellId(s.id)} />
+                  <SquareTerminal size={13} color={PALETTE.slate} />
+                  <span>{s.name}</span>
+                  {s.isDefault && <span className="text-[11px] text-muted">(default)</span>}
+                  <span className="ml-auto truncate font-mono text-[11px] text-faint">{s.program}</span>
+                </label>
+              ))}
+              {shells.length === 0 && <div className="px-2 py-2 text-[12px] text-muted">No shells were detected.</div>}
+            </div>
+          </Section>
+        )}
+
+        {kind === "wsl" && (
+          <Section title="WSL distribution">
+            {distros.length ? (
+              <div className="max-h-[220px] overflow-y-auto rounded-[2px] border border-border bg-bg">
+                {distros.map((d) => (
+                  <label key={d.name} onDoubleClick={() => { close(); openTab({ type: "wsl", name: d.name, install: false }); }} className={clsx("flex h-[24px] items-center gap-2 px-2", selectedWsl === d.name ? "bg-select" : "hover:bg-raised")}>
+                    <input type="radio" name="wsl" checked={selectedWsl === d.name} onChange={() => setWsl(d.name)} />
+                    <Layers size={13} color={PALETTE.orange} />
+                    <span>{d.name}</span>
+                    <span className="ml-auto text-[11px] text-muted">WSL {d.version} · {d.state}</span>
+                  </label>
+                ))}
+              </div>
+            ) : (
+              <p className="text-[12px] text-muted">No WSL distributions are installed. OK opens Linux environments, where you can install one.</p>
+            )}
+          </Section>
+        )}
+
+        {kind === "linux" && (
+          <Section title="Local Linux environment">
+            <p className="text-[12px] text-fg-2">
+              Run Ubuntu, Debian, Fedora, Arch, Alpine and more on this computer with Docker or Podman — unprivileged, with a persistent home folder. OK opens the distribution list.
+            </p>
+          </Section>
+        )}
+
+        {(kind === "rdp" || kind === "vnc") && (
+          <Section title={`Basic ${kind.toUpperCase()} settings`}>
+            <RemoteFields protocol={kind} host={host} port={rPort} user={rUser} setHost={setHost} setPort={setRPort} setUser={setRUser} autoFocus />
+          </Section>
+        )}
+        <button type="submit" className="hidden" />
+      </form>
     </Modal>
   );
 }

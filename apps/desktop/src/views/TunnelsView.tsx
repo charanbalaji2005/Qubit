@@ -1,6 +1,6 @@
 import { AlertTriangle, Pencil, Play, Plus, Square, Trash2, Waypoints } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { ViewHeader } from "../components/icons";
+import { LiveDot, ViewHeader } from "../components/icons";
 import { Badge, Button, Empty, Field, Input, Modal, Section, Select } from "../components/ui";
 import { api, errorMessage, type TunnelSpec, type TunnelView } from "../lib/api";
 import { bytes } from "../lib/format";
@@ -61,10 +61,10 @@ export function TunnelsView({ embedded = false }: { embedded?: boolean }) {
   const newBtn = <Button variant="primary" icon={<Plus size={14} />} disabled={connections.length === 0} onClick={() => setDraft(blank(connections[0]?.id ?? ""))}>New tunnel</Button>;
   return (
     <div className={embedded ? "" : "scroll-thin h-full overflow-y-auto"}>
-      <div className={embedded ? "space-y-4" : "mx-auto max-w-[1100px] space-y-4 p-7"}>
+      <div className={embedded ? "space-y-4" : "mx-auto max-w-[1100px] space-y-4 p-5"}>
         {embedded ? (
           <div className="flex items-center justify-between">
-            <p className="text-[13px] text-mute">Reach private services through SSH. Listeners bind to this computer only unless you choose otherwise.</p>
+            <p className="text-[13px] text-muted">Reach private services through SSH. Listeners bind to this computer only unless you choose otherwise.</p>
             {newBtn}
           </div>
         ) : (
@@ -76,22 +76,22 @@ export function TunnelsView({ embedded = false }: { embedded?: boolean }) {
               {connections.length === 0 ? "Save a server first, then forward ports through it." : "Forward a remote database to localhost, or run a SOCKS proxy through a server."}
             </Empty>
           ) : (
-            <div className="divide-y divide-line">
+            <div className="divide-y divide-border">
               {list.map((t) => {
                 const conn = connections.find((c) => c.id === t.connectionId);
                 return (
                   <div key={t.id} className="flex items-center gap-4 py-3">
-                    <span className={`h-2.5 w-2.5 rounded-full ${t.running ? "bg-ok shadow-[0_0_0_4px_rgba(22,163,74,0.12)]" : "bg-black/15"}`} />
+                    <LiveDot tone={t.running ? "ok" : "idle"} size={8} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <span className="text-[13px] font-semibold">{t.name || describe(t)}</span>
                         <Badge>{t.kind === "local" ? "-L local" : "-D socks"}</Badge>
                         {t.publicBind && <Badge tone="warn"><AlertTriangle size={10} /> reachable from network</Badge>}
                       </div>
-                      <div className="font-mono text-[11.5px] text-mute">{describe(t)} · via {conn?.name ?? "missing server"}</div>
+                      <div className="font-mono text-[11.5px] text-muted">{describe(t)} · via {conn?.name ?? "missing server"}</div>
                     </div>
                     {t.running && t.stats && (
-                      <div className="text-right font-mono text-[11px] text-mute">
+                      <div className="text-right font-mono text-[11px] text-muted">
                         <div>↑ {bytes(t.stats.bytesUp)} ↓ {bytes(t.stats.bytesDown)}</div>
                         <div>{t.stats.active} open · {t.stats.total} total{t.stats.errors ? ` · ${t.stats.errors} failed` : ""}</div>
                       </div>
@@ -121,7 +121,7 @@ export function TunnelsView({ embedded = false }: { embedded?: boolean }) {
           width={560}
           footer={
             <>
-              <Button variant="ghost" onClick={() => setDraft(null)}>Cancel</Button>
+              <Button onClick={() => setDraft(null)}>Cancel</Button>
               <Button
                 variant="primary"
                 onClick={async () => {
@@ -146,9 +146,9 @@ export function TunnelsView({ embedded = false }: { embedded?: boolean }) {
                 {connections.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </Select>
             </Field>
-            <div className="col-span-6 grid grid-cols-2 gap-1 rounded-lg bg-black/[0.04] p-1">
+            <div className="col-span-6 grid grid-cols-2 gap-1">
               {(["local", "dynamic"] as const).map((k) => (
-                <button key={k} onClick={() => setDraft({ ...draft, kind: k })} className={`h-7 rounded-md text-[12px] font-medium ${draft.kind === k ? "bg-white shadow-sm" : "text-mute"}`}>
+                <button key={k} onClick={() => setDraft({ ...draft, kind: k })} className={`h-[24px] rounded-[2px] border text-[12px] ${draft.kind === k ? "border-accent bg-select text-fg" : "border-border text-muted hover:bg-raised"}`}>
                   {k === "local" ? "Local forward (-L)" : "SOCKS proxy (-D)"}
                 </button>
               ))}

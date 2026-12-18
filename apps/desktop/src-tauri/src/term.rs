@@ -152,6 +152,35 @@ pub fn term_open_local(
     )
 }
 
+#[tauri::command]
+pub fn term_open_client(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    client: qubit_runtime::clients::Client,
+    cols: u16,
+    rows: u16,
+    channel: Channel<TermMsg>,
+) -> ApiResult<OpenedSession> {
+    let (program, args) = client.resolve().map_err(ApiError::invalid)?;
+    let mut spec = SpawnSpec {
+        program,
+        args,
+        ..Default::default()
+    };
+    if cfg!(windows) && client.protocol == "x11" && std::env::var_os("DISPLAY").is_none() {
+        spec.env.push(("DISPLAY".into(), "localhost:0.0".into()));
+    }
+    spawn_local(
+        &app,
+        &state,
+        spec,
+        TermSize { cols, rows },
+        channel,
+        format!("{} · {}", client.protocol.to_uppercase(), client.host),
+        "local",
+    )
+}
+
 fn plan_to_spec(p: &LaunchPlan) -> SpawnSpec {
     SpawnSpec {
         program: p.program.clone(),

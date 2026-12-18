@@ -15,10 +15,10 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
   render() {
     if (!this.state.error) return this.props.children;
     return (
-      <div style={{ padding: 32, fontFamily: "system-ui" }}>
-        <h2 style={{ fontSize: 16, fontWeight: 600 }}>Qubit hit an unexpected error</h2>
-        <pre style={{ whiteSpace: "pre-wrap", fontSize: 12, color: "#b91c1c" }}>{String(this.state.error.stack ?? this.state.error)}</pre>
-        <button onClick={() => location.reload()} style={{ marginTop: 12, padding: "6px 12px", border: "1px solid #ccc", borderRadius: 8 }}>
+      <div style={{ padding: 32, fontFamily: "Segoe UI, system-ui, sans-serif", color: "#e8e8e8", background: "#1e1e1e", height: "100%", boxSizing: "border-box" }}>
+        <h2 style={{ fontSize: 15, fontWeight: 600 }}>Qubit hit an unexpected error</h2>
+        <pre style={{ whiteSpace: "pre-wrap", fontSize: 12, color: "#f0544f" }}>{String(this.state.error.stack ?? this.state.error)}</pre>
+        <button onClick={() => location.reload()} style={{ marginTop: 12, padding: "4px 14px", border: "1px solid #555558", borderRadius: 3, background: "#333337", color: "#e8e8e8" }}>
           Reload
         </button>
       </div>

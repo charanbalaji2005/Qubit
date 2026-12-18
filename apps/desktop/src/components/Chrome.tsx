@@ -1,132 +1,349 @@
-// Title bar, status bar, notifications and toasts: the window "chrome".
+// Window chrome: title bar, menu bar, toolbar, status bar, notifications,
+// toasts and the Help dialogs.
 import clsx from "clsx";
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { ArrowDown, ArrowUp, Bell, CheckCircle2, Clock, Cpu, Gauge, HardDrive, Info, MemoryStick, Minus, Network, Search, Square, X, XCircle } from "lucide-react";
-import { useEffect, useState } from "react";
+import {
+  ArrowDown, ArrowUp, Bell, Check, CheckCircle2, ChevronDown, CircleHelp, Clock, Columns2, Cpu, Gauge, HardDrive, Info, Keyboard, MemoryStick,
+  Minus, Network, Power, Rows2, Square, X, XCircle, type LucideIcon,
+} from "lucide-react";
+import { forwardRef, useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { create } from "zustand";
-import { api, type HostMetrics, type LocalMetrics } from "../lib/api";
+import { api, type AppInfo, type HostMetrics, type LocalMetrics } from "../lib/api";
+import { commands } from "../lib/commands";
 import { ago, bytes, duration, kb, pct, rate } from "../lib/format";
-import { useActivePane, useApp, type PaneState, type View } from "../store/app";
-import { DistroBadge, distroFromOs, LiveDot, NavIcon } from "./icons";
+import { paneIds } from "../lib/layout";
+import { useActivePane, useApp, type PaneState } from "../store/app";
+import { AppIcon, DistroBadge, distroFromOs, Glyph, LiveDot, PALETTE } from "./icons";
+import { Button, menuContent, menuIcon, menuItem, menuLabel, menuSep, menuShortcut, Modal } from "./ui";
 
-const NAV: { id: View; label: string; icon: string }[] = [
-  { id: "terminal", label: "Terminal", icon: "terminal" },
-  { id: "sessions", label: "Sessions", icon: "sessions" },
-  { id: "servers", label: "Servers", icon: "servers" },
-  { id: "cloud", label: "Cloud", icon: "cloud" },
-  { id: "containers", label: "Containers", icon: "containers" },
-  { id: "tools", label: "Tools", icon: "tools" },
-  { id: "settings", label: "Settings", icon: "settings" },
-];
+const isMac = typeof navigator !== "undefined" && navigator.userAgent.includes("Mac");
+const MOD = isMac ? "⌘" : "Ctrl";
 
 export function useAppInfo() {
-  const [info, setInfo] = useState<{ username: string | null; hostname: string | null; platform: string } | null>(null);
+  const [info, setInfo] = useState<AppInfo | null>(null);
   useEffect(() => {
-    api.appInfo().then((i) => setInfo({ username: i.username, hostname: i.hostname, platform: i.platform })).catch(() => {});
+    api.appInfo().then(setInfo).catch(() => {});
   }, []);
   return info;
 }
 
-function Avatar() {
-  const info = useAppInfo();
-  const name = info?.username ?? info?.hostname ?? "Qubit";
-  const initials = name.replace(/[^a-zA-Z0-9]/g, "").slice(0, 2).toUpperCase() || "Q";
+// ---------------------------------------------------------------------------
+// Title bar
+// ---------------------------------------------------------------------------
+
+export function TitleBar() {
+  const pane = useActivePane();
+  const view = useApp((s) => s.view);
+  const win = getCurrentWindow();
+  const ctl = "flex h-full w-[46px] items-center justify-center text-fg-2 hover:bg-hover hover:text-fg";
+  const subtitle = view === "terminal" && pane ? pane.title : null;
   return (
-    <span
-      title={`${name}@${info?.hostname ?? "this computer"}`}
-      className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[12px] font-semibold text-white ring-2 ring-white"
-      style={{ background: "conic-gradient(from 210deg, #6366f1, #ec4899, #f59e0b, #10b981, #3b82f6, #6366f1)" }}
+    <header
+      data-tauri-drag-region
+      onDoubleClick={() => win.toggleMaximize()}
+      className={clsx("flex h-[30px] shrink-0 items-center bg-titlebar", isMac ? "pl-[78px]" : "pl-2.5")}
     >
-      <span className="flex h-6.5 w-6.5 items-center justify-center rounded-full bg-ink">{initials}</span>
-    </span>
+      <img src="/logo.png" alt="" className="pointer-events-none mr-2 h-4 w-4" />
+      <span data-tauri-drag-region className="truncate text-[12px] text-fg-2">
+        Qubit{subtitle ? <span className="text-muted"> — {subtitle}</span> : null}
+      </span>
+      <div data-tauri-drag-region className="h-full flex-1" />
+      {!isMac && (
+        <div className="flex h-full" onDoubleClick={(e) => e.stopPropagation()}>
+          <button aria-label="Minimize" className={ctl} onClick={() => win.minimize()}><Minus size={15} strokeWidth={1.5} /></button>
+          <button aria-label="Maximize" className={ctl} onClick={() => win.toggleMaximize()}><Square size={12} strokeWidth={1.5} /></button>
+          <button aria-label="Close" className={clsx(ctl, "hover:!bg-[#c42b1c] hover:!text-white")} onClick={() => win.close()}><X size={16} strokeWidth={1.5} /></button>
+        </div>
+      )}
+    </header>
   );
 }
 
-function Notifications() {
-  const notices = useApp((s) => s.notices);
-  const unread = useApp((s) => s.unread);
-  const markRead = useApp((s) => s.markRead);
+// ---------------------------------------------------------------------------
+// Menu bar
+// ---------------------------------------------------------------------------
+
+type Entry =
+  | { kind?: "item"; label: string; run: () => void; shortcut?: string; icon?: ReactNode; disabled?: boolean; checked?: boolean; danger?: boolean }
+  | { kind: "sep" }
+  | { kind: "label"; label: string };
+
+function MenuEntries({ entries }: { entries: Entry[] }) {
   return (
-    <Menu.Root onOpenChange={(o) => o && markRead()}>
+    <>
+      {entries.map((e, i) => {
+        if (e.kind === "sep") return <Menu.Separator key={i} className={menuSep} />;
+        if (e.kind === "label") return <Menu.Label key={i} className={menuLabel}>{e.label}</Menu.Label>;
+        return (
+          <Menu.Item key={i} disabled={e.disabled} className={clsx(menuItem, e.danger && "text-bad")} onSelect={e.run}>
+            <span className={menuIcon}>{e.checked ? <Check size={13} /> : e.icon}</span>
+            <span className="truncate">{e.label}</span>
+            {e.shortcut && <span className={menuShortcut}>{e.shortcut}</span>}
+          </Menu.Item>
+        );
+      })}
+    </>
+  );
+}
+
+export function MenuBar() {
+  const [open, setOpen] = useState<string | null>(null);
+  const settings = useApp((s) => s.settings);
+  const focusMode = useApp((s) => s.focusMode);
+  const connections = useApp((s) => s.connections);
+  const pane = useActivePane();
+  const tab = useApp((s) => s.tabs.find((t) => t.id === s.activeTab));
+  const canRecover = useApp((s) => s.lastSessions.length > 0);
+  const st = useApp.getState();
+  const noPane = !pane;
+  const isSsh = pane?.spec.type === "ssh";
+
+  const menus: { id: string; label: string; entries: Entry[] }[] = [
+    {
+      id: "terminal",
+      label: "Terminal",
+      entries: [
+        { label: "New local terminal", shortcut: `${MOD}+Shift+T`, icon: <AppIcon id="local" size={13} />, run: commands.newLocalTerminal },
+        { label: "New session…", shortcut: `${MOD}+Shift+N`, icon: <AppIcon id="session" size={13} />, run: commands.newSession },
+        { kind: "sep" },
+        { label: "Copy screen or selection", disabled: noPane, run: commands.copyScreen },
+        { label: "Find in terminal…", shortcut: `${MOD}+Shift+F`, disabled: noPane, run: commands.findInTerminal },
+        { label: "Clear scrollback", disabled: noPane, run: commands.clearScrollback },
+        { label: "Save terminal output…", disabled: noPane, run: commands.saveScrollback },
+        { label: "Duplicate session", disabled: noPane, run: commands.duplicate },
+        { label: isSsh ? "Reconnect" : "Restart session", disabled: noPane, run: commands.reconnect },
+        { kind: "sep" },
+        { label: "Close pane", shortcut: `${MOD}+Shift+W`, disabled: noPane, run: commands.closeActivePane },
+        { kind: "sep" },
+        { label: "Exit", icon: <Power size={13} className="text-bad" />, run: commands.exit },
+      ],
+    },
+    {
+      id: "sessions",
+      label: "Sessions",
+      entries: [
+        { label: "New session…", shortcut: `${MOD}+Shift+N`, icon: <AppIcon id="session" size={13} />, run: commands.newSession },
+        { label: "New SSH connection…", shortcut: `${MOD}+Shift+S`, icon: <AppIcon id="servers" size={13} />, run: commands.newSshConnection },
+        { label: "Manage servers", run: () => st.setView("servers") },
+        { label: "Sessions overview", run: () => st.setView("sessions") },
+        { label: "Recover previous sessions", disabled: !canRecover, run: st.recoverSessions },
+        ...(connections.length ? [{ kind: "sep" } as Entry, { kind: "label", label: "Saved sessions" } as Entry] : []),
+        ...connections.slice(0, 12).map((c): Entry => ({ label: c.name, icon: <AppIcon id="servers" size={13} />, run: () => st.openTab({ type: "ssh", profile: c }) })),
+      ],
+    },
+    {
+      id: "view",
+      label: "View",
+      entries: [
+        { label: "Home", icon: <AppIcon id="home" size={13} />, run: commands.goHome },
+        { label: "Command palette…", shortcut: `${MOD}+K`, run: commands.openPalette },
+        { kind: "sep" },
+        { label: "Show side panel", checked: settings.sidebar, run: commands.toggleSidebar },
+        { label: "Show toolbar", checked: settings.toolbar, run: commands.toggleToolbar },
+        { label: "Focus mode", checked: focusMode, run: commands.toggleFocusMode },
+        { kind: "sep" },
+        { label: "Dark terminal", checked: settings.terminalTheme === "dark", run: commands.toggleTerminalTheme },
+        { label: "Increase font size", shortcut: `${MOD}+=`, run: commands.fontBigger },
+        { label: "Decrease font size", shortcut: `${MOD}+-`, run: commands.fontSmaller },
+        { label: "Reset font size", shortcut: `${MOD}+0`, run: commands.fontReset },
+      ],
+    },
+    {
+      id: "split",
+      label: "Split",
+      entries: [
+        { label: "Split right", shortcut: `${MOD}+Shift+D`, icon: <Columns2 size={13} />, disabled: !tab, run: commands.splitRight },
+        { label: "Split down", shortcut: `${MOD}+Shift+E`, icon: <Rows2 size={13} />, disabled: !tab, run: commands.splitDown },
+        { kind: "sep" },
+        { label: "MultiExec (type in all panes)", checked: !!tab?.broadcast, disabled: !tab, run: commands.toggleMultiExec },
+      ],
+    },
+    {
+      id: "tools",
+      label: "Tools",
+      entries: [
+        { label: "Network tools", icon: <AppIcon id="network" size={13} />, run: () => st.setView("tools") },
+        { label: "SSH tunnels", icon: <AppIcon id="tunnels" size={13} />, run: () => st.setView("tunnels") },
+        { label: "Linux environments", icon: <AppIcon id="linux" size={13} />, run: () => st.setView("linux") },
+        { label: "Containers", icon: <AppIcon id="containers" size={13} />, run: () => st.setView("containers") },
+        { label: "Local terminals", icon: <AppIcon id="local" size={13} />, run: () => st.setView("local") },
+        { kind: "sep" },
+        { label: "Remote desktop (RDP)…", icon: <AppIcon id="remote" size={13} />, run: () => st.setRemoteDialog({ protocol: "rdp" }) },
+        { label: "Remote desktop (VNC)…", run: () => st.setRemoteDialog({ protocol: "vnc" }) },
+        { label: "Remote desktops", run: () => st.setView("remote") },
+        { label: "Cloud providers", icon: <AppIcon id="cloud" size={13} />, run: () => st.setView("cloud") },
+      ],
+    },
+    {
+      id: "settings",
+      label: "Settings",
+      entries: [
+        { label: "Configuration…", icon: <AppIcon id="settings" size={13} />, run: commands.openSettings },
+        { kind: "sep" },
+        { label: "Low-resource mode", checked: settings.lowResource, run: () => st.setSettings({ lowResource: !settings.lowResource }) },
+        { label: "Session banner", checked: settings.banner, run: () => st.setSettings({ banner: !settings.banner }) },
+        { label: "Open SFTP browser on SSH login", checked: settings.followSftp, run: () => st.setSettings({ followSftp: !settings.followSftp }) },
+      ],
+    },
+    {
+      id: "macros",
+      label: "Macros",
+      entries: [
+        { label: "Show macros panel", icon: <AppIcon id="macros" size={13} />, run: () => st.setSideTab("macros") },
+        { label: "Manage macros", run: () => st.setView("macros") },
+        { kind: "sep" },
+        { label: "MultiExec (type in all panes)", checked: !!tab?.broadcast, disabled: !tab, run: commands.toggleMultiExec },
+      ],
+    },
+    {
+      id: "help",
+      label: "Help",
+      entries: [
+        { label: "Keyboard shortcuts", icon: <Keyboard size={13} />, run: () => st.setHelpDialog("shortcuts") },
+        { kind: "sep" },
+        { label: "About Qubit", icon: <Info size={13} />, run: () => st.setHelpDialog("about") },
+      ],
+    },
+  ];
+
+  return (
+    <nav className="flex h-[22px] shrink-0 items-stretch border-b border-border bg-chrome px-1 text-[12px]">
+      {menus.map((m) => (
+        <Menu.Root key={m.id} modal={false} open={open === m.id} onOpenChange={(o) => setOpen((cur) => (o ? m.id : cur === m.id ? null : cur))}>
+          <Menu.Trigger
+            className="px-2 text-fg-2 outline-none hover:bg-hover data-[state=open]:bg-hover data-[state=open]:text-fg"
+            onPointerEnter={() => open && open !== m.id && setOpen(m.id)}
+          >
+            {m.label}
+          </Menu.Trigger>
+          <Menu.Portal>
+            <Menu.Content align="start" sideOffset={0} className={clsx(menuContent, "min-w-[240px]")}>
+              <MenuEntries entries={m.entries} />
+            </Menu.Content>
+          </Menu.Portal>
+        </Menu.Root>
+      ))}
+    </nav>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Toolbar
+// ---------------------------------------------------------------------------
+
+type ToolButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & { icon: ReactNode; label: string; active?: boolean; dropdown?: boolean };
+
+const ToolButton = forwardRef<HTMLButtonElement, ToolButtonProps>(function ToolButton({ icon, label, active, title, dropdown, className, ...rest }, ref) {
+  return (
+    <button
+      ref={ref}
+      type="button"
+      title={title ?? label}
+      {...rest}
+      className={clsx(
+        "flex h-[50px] min-w-[54px] shrink-0 flex-col items-center justify-center gap-1 rounded-[3px] border px-1.5 text-[11px] text-fg-2 outline-none",
+        active ? "border-accent/60 bg-select/60 text-fg" : "border-transparent hover:border-border-strong hover:bg-raised hover:text-fg",
+        "disabled:opacity-40 disabled:hover:border-transparent disabled:hover:bg-transparent data-[state=open]:border-border-strong data-[state=open]:bg-raised",
+        className,
+      )}
+    >
+      {icon}
+      <span className="flex items-center gap-0.5 leading-none">
+        {label}
+        {dropdown && <ChevronDown size={9} className="text-muted" />}
+      </span>
+    </button>
+  );
+});
+
+function ToolMenu({ icon, label, entries }: { icon: ReactNode; label: string; entries: Entry[] }) {
+  return (
+    <Menu.Root modal={false}>
       <Menu.Trigger asChild>
-        <button aria-label="Notifications" className="relative rounded-lg p-2 text-ink-2 hover:bg-black/[0.05]">
-          <Bell size={18} className={clsx(unread > 0 && "q-bell")} />
-          {unread > 0 && (
-            <span className="absolute right-1.5 top-1.5 flex h-2.5 w-2.5">
-              <span className="q-ping absolute inset-0 rounded-full bg-red-500" />
-              <span className="relative h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-white" />
-            </span>
-          )}
-        </button>
+        <ToolButton icon={icon} label={label} dropdown />
       </Menu.Trigger>
       <Menu.Portal>
-        <Menu.Content align="end" sideOffset={8} className="anim-pop z-50 w-[360px] rounded-2xl border border-line bg-white p-2 shadow-pop">
-          <div className="px-2 pb-2 pt-1 text-[13px] font-semibold">Notifications</div>
-          {notices.length === 0 && <div className="px-2 pb-3 text-[12.5px] text-mute">Nothing yet. Connections, transfers and errors show up here.</div>}
-          <div className="scroll-thin max-h-[360px] overflow-y-auto">
-            {notices.map((n) => (
-              <div key={n.id} className="flex items-start gap-2.5 rounded-lg px-2 py-2 hover:bg-black/[0.03]">
-                {n.kind === "error" ? <XCircle size={16} className="mt-0.5 shrink-0 text-bad" /> : n.kind === "success" ? <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-ok" /> : <Info size={16} className="mt-0.5 shrink-0 text-info" />}
-                <div className="min-w-0 flex-1">
-                  <div className="text-[12.5px] leading-snug">{n.text}</div>
-                  <div className="text-[11px] text-faint">{ago(n.at / 1000)}</div>
-                </div>
-              </div>
-            ))}
-          </div>
+        <Menu.Content align="start" sideOffset={2} className={menuContent}>
+          <MenuEntries entries={entries} />
         </Menu.Content>
       </Menu.Portal>
     </Menu.Root>
   );
 }
 
-export function TitleBar() {
+export function Toolbar() {
   const view = useApp((s) => s.view);
-  const { setView, setPalette } = useApp.getState();
-  const win = getCurrentWindow();
-  const isMac = navigator.userAgent.includes("Mac");
-  const navActive = (id: View) => view === id || (id === "terminal" && (view === "local" || view === "linux" || view === "remote")) || (id === "tools" && view === "tunnels");
+  const settings = useApp((s) => s.settings);
+  const focusMode = useApp((s) => s.focusMode);
+  const tab = useApp((s) => s.tabs.find((t) => t.id === s.activeTab));
+  const panesInTab = tab ? paneIds(tab.layout).length : 0;
+  const st = useApp.getState();
+  const I = (id: string) => <AppIcon id={id} size={24} strokeWidth={1.6} />;
+  const sep = <span className="mx-1 h-9 w-px shrink-0 self-center bg-border" />;
+
   return (
-    <header data-tauri-drag-region className={clsx("flex h-14 shrink-0 items-center gap-3 px-3", isMac && "pl-[80px]")}>
-      <button className="flex items-center gap-2.5 pl-1 pr-3" onClick={() => setView("terminal")} data-tauri-drag-region>
-        <img src="/logo.png" alt="" className="h-8 w-8 rounded-[9px] shadow-sm" />
-        <span className="text-[18px] font-bold tracking-tight">Qubit</span>
-      </button>
-      <nav className="flex items-center gap-1">
-        {NAV.map((n) => {
-          const active = navActive(n.id);
-          return (
-            <button
-              key={n.id}
-              onClick={() => setView(n.id)}
-              className={clsx(
-                "q-hover flex h-9 items-center gap-2 rounded-xl px-3 text-[13px] font-medium transition-all",
-                active ? "bg-ink text-white shadow-[0_6px_16px_-8px_rgba(0,0,0,0.6)]" : "text-ink-2 hover:bg-black/[0.05]",
-              )}
-            >
-              <NavIcon id={n.icon} size={22} />
-              {n.label}
-            </button>
-          );
-        })}
-      </nav>
-      <div className="flex-1 self-stretch" data-tauri-drag-region onDoubleClick={() => win.toggleMaximize()} />
-      <button aria-label="Search (Ctrl+K)" title="Search or jump to… (Ctrl+K)" onClick={() => setPalette(true)} className="rounded-lg p-2 text-ink-2 hover:bg-black/[0.05]">
-        <Search size={18} />
-      </button>
-      <Notifications />
-      <Avatar />
-      {!isMac && (
-        <div className="ml-1 flex items-center border-l border-line pl-2">
-          <button aria-label="Minimize" className="flex h-8 w-9 items-center justify-center rounded-md text-ink-2 hover:bg-black/[0.06]" onClick={() => win.minimize()}><Minus size={16} /></button>
-          <button aria-label="Maximize" className="flex h-8 w-9 items-center justify-center rounded-md text-ink-2 hover:bg-black/[0.06]" onClick={() => win.toggleMaximize()}><Square size={13} /></button>
-          <button aria-label="Close" className="flex h-8 w-9 items-center justify-center rounded-md text-ink-2 hover:bg-red-500 hover:text-white" onClick={() => win.close()}><X size={17} /></button>
-        </div>
-      )}
-    </header>
+    <div className="scroll-thin flex h-[56px] shrink-0 items-center gap-0.5 overflow-x-auto border-b border-border bg-chrome px-1.5">
+      <ToolButton icon={I("session")} label="Session" title={`New session (${MOD}+Shift+N)`} onClick={commands.newSession} />
+      <ToolButton icon={I("servers")} label="Servers" active={view === "servers"} onClick={() => st.setView("servers")} />
+      <ToolButton icon={I("tools")} label="Tools" active={view === "tools"} onClick={() => st.setView("tools")} />
+      <ToolButton icon={I("sessions")} label="Sessions" active={view === "sessions"} onClick={() => st.setView("sessions")} />
+      <ToolMenu
+        icon={I("display")}
+        label="View"
+        entries={[
+          { label: "Home", run: commands.goHome },
+          { label: "Show side panel", checked: settings.sidebar, run: commands.toggleSidebar },
+          { label: "Focus mode", checked: focusMode, run: commands.toggleFocusMode },
+          { label: "Dark terminal", checked: settings.terminalTheme === "dark", run: commands.toggleTerminalTheme },
+          { kind: "sep" },
+          { label: "Increase font size", run: commands.fontBigger },
+          { label: "Decrease font size", run: commands.fontSmaller },
+        ]}
+      />
+      {sep}
+      <ToolMenu
+        icon={I("split")}
+        label="Split"
+        entries={[
+          { label: "Split right", shortcut: `${MOD}+Shift+D`, icon: <Columns2 size={13} />, disabled: !tab, run: commands.splitRight },
+          { label: "Split down", shortcut: `${MOD}+Shift+E`, icon: <Rows2 size={13} />, disabled: !tab, run: commands.splitDown },
+        ]}
+      />
+      <ToolButton
+        icon={I("multiexec")}
+        label="MultiExec"
+        title="Type in every pane of this tab at once"
+        active={!!tab?.broadcast}
+        disabled={panesInTab < 2}
+        onClick={commands.toggleMultiExec}
+      />
+      <ToolButton icon={I("tunnels")} label="Tunneling" active={view === "tunnels"} onClick={() => st.setView("tunnels")} />
+      <ToolButton icon={I("macros")} label="Macros" active={view === "macros"} onClick={() => st.setView("macros")} />
+      <ToolButton icon={I("local")} label="Shells" onClick={() => st.setNewSession(true,"local")} />
+      <ToolButton icon={I("linux")} label="Linux" active={view === "linux"} onClick={() => st.setView("linux")} />
+      <ToolButton icon={I("containers")} label="Containers" active={view === "containers"} onClick={() => st.setView("containers")} />
+      <ToolButton icon={I("remote")} label="Remote" active={view === "remote"} onClick={() => st.setView("remote")} />
+      {sep}
+      <ToolButton icon={I("settings")} label="Settings" onClick={commands.openSettings} />
+      <ToolMenu
+        icon={<CircleHelp size={24} strokeWidth={1.6} color={PALETTE.blue} />}
+        label="Help"
+        entries={[
+          { label: "Keyboard shortcuts", icon: <Keyboard size={13} />, run: () => st.setHelpDialog("shortcuts") },
+          { label: "About Qubit", icon: <Info size={13} />, run: () => st.setHelpDialog("about") },
+        ]}
+      />
+      <div className="min-w-2 flex-1" />
+      <ToolButton icon={<X size={25} strokeWidth={3} color={PALETTE.blue} />} label="X11" title="SSH with X11 forwarding to a local X server" onClick={() => st.setNewSession(true,"x11")} />
+      <ToolButton icon={<Power size={24} strokeWidth={1.6} color={PALETTE.red} />} label="Exit" onClick={commands.exit} />
+    </div>
   );
 }
+
+// ---------------------------------------------------------------------------
+// Metrics
+// ---------------------------------------------------------------------------
 
 export type Metrics = { kind: "ssh"; m: HostMetrics } | { kind: "local"; m: LocalMetrics } | null;
 export interface MetricPoint { t: number; cpu: number | null; mem: number | null; rx: number | null; tx: number | null }
@@ -212,83 +429,120 @@ export function paneDistro(p: PaneState | null | undefined): string | null {
   return distroFromOs(p.os);
 }
 
-function Stat({ icon, children, title }: { icon: React.ReactNode; children: React.ReactNode; title?: string }) {
+/** Human-readable values for the current metrics, shared by the status bar and the monitor panel. */
+export function describeMetrics(metrics: Metrics) {
+  const out = {
+    cpu: null as number | null, memText: "—", memRatio: null as number | null, diskText: "—", diskRatio: null as number | null,
+    up: "—", down: "—", os: null as string | null, kernel: null as string | null, uptime: null as string | null, rtt: null as string | null,
+    gpus: [] as { name: string; util: number | null }[], load: null as string | null, swapText: null as string | null, cpuCount: null as number | null,
+  };
+  if (metrics?.kind === "ssh") {
+    const m = metrics.m;
+    out.cpu = m.cpuPercent;
+    if (m.memTotalKb) { out.memText = `${kb(m.memUsedKb)} / ${kb(m.memTotalKb)}`; out.memRatio = (m.memUsedKb ?? 0) / m.memTotalKb; }
+    if (m.diskTotalKb) { out.diskText = `${kb(m.diskUsedKb)} / ${kb(m.diskTotalKb)}`; out.diskRatio = (m.diskUsedKb ?? 0) / m.diskTotalKb; }
+    out.up = rate(m.netTxBps);
+    out.down = rate(m.netRxBps);
+    out.os = m.os;
+    out.kernel = m.kernel;
+    out.uptime = m.uptimeSecs != null ? duration(m.uptimeSecs) : null;
+    out.rtt = m.rttMs != null ? `${Math.round(m.rttMs)} ms` : null;
+    out.gpus = m.gpus.map((g) => ({ name: g.name, util: g.utilizationPercent }));
+    out.load = m.load ? m.load.map((v) => v.toFixed(2)).join("  ") : null;
+    out.swapText = m.swapTotalKb ? `${kb(m.swapUsedKb)} / ${kb(m.swapTotalKb)}` : null;
+    out.cpuCount = m.cpuCount;
+  } else if (metrics?.kind === "local") {
+    const m = metrics.m;
+    out.cpu = m.cpuPercent;
+    out.memText = `${bytes(m.memUsedBytes)} / ${bytes(m.memTotalBytes)}`;
+    out.memRatio = m.memTotalBytes ? m.memUsedBytes / m.memTotalBytes : null;
+    if (m.diskTotalBytes) { out.diskText = `${bytes(m.diskUsedBytes)} / ${bytes(m.diskTotalBytes)}`; out.diskRatio = m.diskUsedBytes / m.diskTotalBytes; }
+    out.up = rate(m.netTxBps);
+    out.down = rate(m.netRxBps);
+    out.os = m.os;
+    out.uptime = duration(m.uptimeSecs);
+    out.cpuCount = m.cpuCount;
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Status bar
+// ---------------------------------------------------------------------------
+
+function Stat({ icon, color, children, title }: { icon: LucideIcon; color: string; children: ReactNode; title?: string }) {
   return (
-    <span className="flex items-center gap-1.5 whitespace-nowrap" title={title}>
-      <span className="text-ink-2">{icon}</span>
+    <span className="flex h-full items-center gap-1 whitespace-nowrap border-l border-border px-2" title={title}>
+      <Glyph icon={icon} color={color} size={12} />
       {children}
     </span>
+  );
+}
+
+function Notifications() {
+  const notices = useApp((s) => s.notices);
+  const unread = useApp((s) => s.unread);
+  const markRead = useApp((s) => s.markRead);
+  return (
+    <Menu.Root onOpenChange={(o) => o && markRead()}>
+      <Menu.Trigger asChild>
+        <button aria-label="Notifications" title="Notifications" className="relative flex h-full items-center gap-1 border-l border-border px-2 text-fg-2 outline-none hover:bg-hover">
+          <Bell size={12} />
+          {unread > 0 && <span className="rounded-[2px] bg-accent px-1 text-[10px] leading-[14px] text-white">{unread > 99 ? "99+" : unread}</span>}
+        </button>
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Content align="end" side="top" sideOffset={4} className={clsx(menuContent, "w-[380px] p-0")}>
+          <div className="border-b border-border px-3 py-1.5 text-[12px] font-semibold">Notifications</div>
+          {notices.length === 0 && <div className="px-3 py-3 text-[12px] text-muted">No notifications. Connections, transfers and errors are listed here.</div>}
+          <div className="scroll-thin max-h-[360px] overflow-y-auto py-1">
+            {notices.map((n) => (
+              <div key={n.id} className="flex items-start gap-2 px-3 py-1.5">
+                {n.kind === "error" ? <XCircle size={14} className="mt-0.5 shrink-0 text-bad" /> : n.kind === "success" ? <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-ok" /> : <Info size={14} className="mt-0.5 shrink-0 text-info" />}
+                <div className="min-w-0 flex-1">
+                  <div className="text-[12px] leading-snug">{n.text}</div>
+                  <div className="text-[11px] text-faint">{ago(n.at / 1000)}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Menu.Content>
+      </Menu.Portal>
+    </Menu.Root>
   );
 }
 
 export function StatusBar() {
   const pane = useActivePane();
   const metrics = useMetrics((s) => s.metrics);
-  const sep = <span className="h-4 w-px bg-line-2" />;
   const waiting = pane?.status === "error" && ["needsPassword", "keyNeedsPassphrase", "hostKeyUnknown"].includes(pane.error?.code ?? "");
   const tone = !pane ? "idle" : pane.status === "open" ? "ok" : pane.status === "connecting" ? "busy" : waiting ? "warn" : pane.status === "error" ? "bad" : "idle";
-  const label = !pane ? "No session" : pane.status === "open" ? "Connected" : pane.status === "connecting" ? "Connecting" : waiting ? "Waiting for you" : pane.status === "error" ? "Error" : "Closed";
-
-  let cpu = "—", mem = "—", disk = "—", rx = "—", tx = "—", os: string | null = null, kernel: string | null = null, rtt: string | null = null, gpu: string | null = null, up: string | null = null;
-  if (metrics?.kind === "ssh") {
-    const m = metrics.m;
-    cpu = pct(m.cpuPercent);
-    mem = m.memTotalKb ? `${kb(m.memUsedKb)} / ${kb(m.memTotalKb)}` : "—";
-    disk = m.diskTotalKb ? `${kb(m.diskUsedKb)} / ${kb(m.diskTotalKb)}` : "—";
-    rx = rate(m.netRxBps);
-    tx = rate(m.netTxBps);
-    os = m.os;
-    kernel = m.kernel;
-    up = m.uptimeSecs != null ? duration(m.uptimeSecs) : null;
-    rtt = m.rttMs != null ? `${Math.round(m.rttMs)} ms` : null;
-    if (m.gpus.length) gpu = m.gpus.map((g) => pct(g.utilizationPercent)).join(" · ");
-  } else if (metrics?.kind === "local") {
-    const m = metrics.m;
-    cpu = pct(m.cpuPercent);
-    mem = `${bytes(m.memUsedBytes)} / ${bytes(m.memTotalBytes)}`;
-    disk = m.diskTotalBytes ? `${bytes(m.diskUsedBytes)} / ${bytes(m.diskTotalBytes)}` : "—";
-    rx = rate(m.netRxBps);
-    tx = rate(m.netTxBps);
-    os = m.os;
-    up = duration(m.uptimeSecs);
-  }
+  const label = !pane ? "Ready" : pane.status === "open" ? "Connected" : pane.status === "connecting" ? "Connecting…" : waiting ? "Waiting for input" : pane.status === "error" ? "Error" : "Closed";
+  const d = describeMetrics(metrics);
+  const scope = metrics?.kind === "ssh" ? "Remote" : "Local";
 
   return (
-    <footer className="glass mx-3 mb-3 flex h-11 shrink-0 items-center gap-4 rounded-2xl px-4 text-[12.5px] text-ink">
-      <span className="flex items-center gap-2 font-semibold">
-        <LiveDot tone={tone} size={9} />
-        <span className="max-w-[260px] truncate">{label}{pane ? `: ${pane.title}` : ""}</span>
+    <footer className="flex h-[22px] shrink-0 items-stretch overflow-hidden border-t border-border bg-chrome text-[11.5px] text-fg-2">
+      <span className="flex min-w-0 items-center gap-1.5 px-2">
+        <LiveDot tone={tone} size={7} />
+        <span className="max-w-[280px] truncate">{label}{pane ? ` — ${pane.title}` : ""}</span>
       </span>
-      {os && (
-        <>
-          {sep}
-          <span className="flex max-w-[220px] items-center gap-2 truncate">
-            <DistroBadge id={paneDistro(pane) ?? distroFromOs(os)} size={18} />
-            <span className="truncate">{os}</span>
-          </span>
-        </>
+      {d.os && (
+        <span className="flex min-w-0 max-w-[220px] items-center gap-1.5 border-l border-border px-2">
+          <DistroBadge id={paneDistro(pane) ?? distroFromOs(d.os)} size={12} />
+          <span className="truncate">{d.os}</span>
+        </span>
       )}
-      {kernel && (
-        <>
-          {sep}
-          <Stat icon={<Network size={14} />} title="Kernel">{kernel}</Stat>
-        </>
-      )}
-      {sep}
-      <Stat icon={<Cpu size={14} />} title="CPU usage">CPU {cpu}</Stat>
-      <Stat icon={<MemoryStick size={14} />} title="Memory used / total">RAM {mem}</Stat>
-      <Stat icon={<HardDrive size={14} />} title="Disk used / total">Disk {disk}</Stat>
-      {gpu && <Stat icon={<Gauge size={14} />} title="GPU utilization">GPU {gpu}</Stat>}
-      <div className="flex-1" />
-      {rtt && <Stat icon={<Network size={14} />} title="SSH round-trip time">{rtt}</Stat>}
-      <Stat icon={<ArrowUp size={14} />} title="Upload">{tx}</Stat>
-      <Stat icon={<ArrowDown size={14} />} title="Download">{rx}</Stat>
-      {up && (
-        <>
-          {sep}
-          <Stat icon={<Clock size={14} />} title="Uptime">{up}</Stat>
-        </>
-      )}
+      <Stat icon={Cpu} color={PALETTE.blue} title={`${scope} CPU usage`}>{pct(d.cpu)}</Stat>
+      <Stat icon={MemoryStick} color={PALETTE.green} title={`${scope} memory used / total`}>{d.memText}</Stat>
+      <Stat icon={HardDrive} color={PALETTE.yellow} title={`${scope} disk used / total`}>{d.diskText}</Stat>
+      {d.gpus.length > 0 && <Stat icon={Gauge} color={PALETTE.violet} title="GPU utilization">{d.gpus.map((g) => pct(g.util)).join(" · ")}</Stat>}
+      <Stat icon={ArrowUp} color={PALETTE.orange} title="Upload">{d.up}</Stat>
+      <Stat icon={ArrowDown} color={PALETTE.teal} title="Download">{d.down}</Stat>
+      {d.rtt && <Stat icon={Network} color={PALETTE.sky} title="SSH round-trip time">{d.rtt}</Stat>}
+      {d.uptime && <Stat icon={Clock} color={PALETTE.slate} title="Uptime">{d.uptime}</Stat>}
+      <div className="flex-1 border-l border-border" />
+      <Notifications />
     </footer>
   );
 }
@@ -296,20 +550,84 @@ export function StatusBar() {
 export function Toasts() {
   const toasts = useApp((s) => s.toasts);
   return (
-    <div className="pointer-events-none fixed bottom-16 right-4 z-[60] flex flex-col items-end gap-2">
+    <div className="pointer-events-none fixed bottom-8 right-3 z-[60] flex flex-col items-end gap-1.5">
       {toasts.map((t) => (
         <div
           key={t.id}
           onClick={() => useApp.getState().dismissToast(t.id)}
           className={clsx(
-            "anim-pop pointer-events-auto flex max-w-[420px] items-start gap-2 rounded-xl border bg-white px-3.5 py-2.5 text-[12.5px] shadow-pop",
-            t.kind === "error" ? "border-bad/25 text-red-800" : t.kind === "success" ? "border-ok/25 text-green-800" : "border-line text-ink",
+            "anim-pop pointer-events-auto flex max-w-[420px] items-start gap-2 rounded-[3px] border border-border-strong border-l-[3px] bg-panel px-3 py-2 text-[12px] shadow-pop",
+            t.kind === "error" ? "border-l-bad" : t.kind === "success" ? "border-l-ok" : "border-l-info",
           )}
         >
-          {t.kind === "error" ? <XCircle size={15} className="mt-px shrink-0" /> : t.kind === "success" ? <CheckCircle2 size={15} className="mt-px shrink-0" /> : <Info size={15} className="mt-px shrink-0" />}
+          {t.kind === "error" ? <XCircle size={14} className="mt-px shrink-0 text-bad" /> : t.kind === "success" ? <CheckCircle2 size={14} className="mt-px shrink-0 text-ok" /> : <Info size={14} className="mt-px shrink-0 text-info" />}
           {t.text}
         </div>
       ))}
     </div>
   );
+}
+
+// ---------------------------------------------------------------------------
+// Help dialogs
+// ---------------------------------------------------------------------------
+
+const SHORTCUTS: [string, string][] = [
+  [`${MOD}+K`, "Command palette"],
+  [`${MOD}+Shift+N`, "New session"],
+  [`${MOD}+Shift+T`, "New local terminal"],
+  [`${MOD}+Shift+S`, "New SSH connection"],
+  [`${MOD}+Shift+W`, "Close pane"],
+  [`${MOD}+Shift+D`, "Split right"],
+  [`${MOD}+Shift+E`, "Split down"],
+  [`${MOD}+Tab`, "Next tab"],
+  [`${MOD}+Shift+Tab`, "Previous tab"],
+  [`${MOD}+Shift+F`, "Find in terminal"],
+  [`${MOD}+Shift+C`, "Copy selection"],
+  [`${MOD}+Shift+V`, "Paste"],
+  [`${MOD}+=  /  ${MOD}+-`, "Font size"],
+  ["Right click", "Paste into terminal"],
+  ["Middle click", "Close tab"],
+];
+
+export function HelpDialogs() {
+  const d = useApp((s) => s.helpDialog);
+  const close = () => useApp.getState().setHelpDialog(null);
+  const info = useAppInfo();
+  if (d === "shortcuts") {
+    return (
+      <Modal open onOpenChange={(o) => !o && close()} title="Keyboard shortcuts" icon={<Keyboard size={14} className="text-info" />} width={440} footer={<Button variant="primary" onClick={close}>OK</Button>}>
+        <table className="w-full text-[12px]">
+          <tbody>
+            {SHORTCUTS.map(([k, v]) => (
+              <tr key={k} className="border-b border-border last:border-0">
+                <td className="py-1.5 pr-4 font-mono text-[11.5px] text-fg">{k}</td>
+                <td className="py-1.5 text-fg-2">{v}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Modal>
+    );
+  }
+  if (d === "about") {
+    return (
+      <Modal open onOpenChange={(o) => !o && close()} title="About Qubit" width={420} footer={<Button variant="primary" onClick={close}>OK</Button>}>
+        <div className="flex items-start gap-4">
+          <img src="/logo.png" alt="" className="h-14 w-14" />
+          <div className="min-w-0 text-[12px]">
+            <div className="text-[15px] font-semibold">Qubit</div>
+            <div className="text-muted">Terminal, SSH and network toolbox</div>
+            <dl className="mt-3 grid grid-cols-[90px_1fr] gap-y-1">
+              <dt className="text-muted">Version</dt><dd>{info?.version ?? "—"}</dd>
+              <dt className="text-muted">Platform</dt><dd>{info ? `${info.platform} ${info.arch}` : "—"}</dd>
+              <dt className="text-muted">Data folder</dt><dd className="truncate font-mono text-[11px]" title={info?.dataDir}>{info?.dataDir ?? "—"}</dd>
+              <dt className="text-muted">License</dt><dd>Apache-2.0</dd>
+            </dl>
+          </div>
+        </div>
+      </Modal>
+    );
+  }
+  return null;
 }

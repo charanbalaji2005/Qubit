@@ -1,6 +1,6 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import clsx from "clsx";
-import { Columns2, Layers, Moon, Plus, Rows2, Search, Server, Settings, SquareTerminal, Sun, Waypoints, Wrench } from "lucide-react";
+import { Box, Columns2, House, Keyboard, Layers, Moon, Plus, Rows2, ScrollText, Search, Server, Settings, SquareTerminal, Star, Sun, Waypoints, Wrench } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { api, newProfile, type Distro } from "../lib/api";
 import { useApp } from "../store/app";
@@ -52,19 +52,25 @@ export function CommandPalette() {
 
   const actions: Action[] = useMemo(() => {
     const a: Action[] = [];
-    for (const c of connections) a.push({ id: `c${c.id}`, group: "Servers", label: c.name, hint: `${c.username}@${c.host}`, icon: <Server size={15} />, run: () => st.openTab({ type: "ssh", profile: c }) });
-    for (const s of shells) a.push({ id: `s${s.id}`, group: "Local", label: `Open ${s.name}`, hint: s.program, icon: <SquareTerminal size={15} />, run: () => st.openTab({ type: "local", shellId: s.id }) });
-    for (const d of distros) a.push({ id: `d${d.id}`, group: "Linux", label: `${d.name} ${d.version}`, hint: d.description, icon: <Layers size={15} />, run: () => st.setView("linux") });
+    for (const c of connections) a.push({ id: `c${c.id}`, group: "Servers", label: c.name, hint: `${c.username}@${c.host}`, icon: <Server size={14} />, run: () => st.openTab({ type: "ssh", profile: c }) });
+    for (const s of shells) a.push({ id: `s${s.id}`, group: "Local", label: `Open ${s.name}`, hint: s.program, icon: <SquareTerminal size={14} />, run: () => st.openTab({ type: "local", shellId: s.id }) });
+    for (const d of distros) a.push({ id: `d${d.id}`, group: "Linux", label: `${d.name} ${d.version}`, hint: d.description, icon: <Layers size={14} />, run: () => st.setView("linux") });
     a.push(
-      { id: "new-conn", group: "Actions", label: "New SSH connection", icon: <Plus size={15} />, run: () => st.editConnection(newProfile()) },
-      { id: "split-r", group: "Actions", label: "Split pane right", hint: "Ctrl+Shift+D", icon: <Columns2 size={15} />, run: () => st.splitActive("row") },
-      { id: "split-d", group: "Actions", label: "Split pane down", hint: "Ctrl+Shift+E", icon: <Rows2 size={15} />, run: () => st.splitActive("col") },
-      { id: "theme", group: "Actions", label: settings.terminalTheme === "dark" ? "Use light terminal" : "Use dark terminal", icon: settings.terminalTheme === "dark" ? <Sun size={15} /> : <Moon size={15} />, run: () => st.setSettings({ terminalTheme: settings.terminalTheme === "dark" ? "light" : "dark" }) },
-      { id: "v-servers", group: "Go to", label: "Servers", icon: <Server size={15} />, run: () => st.setView("servers") },
-      { id: "v-linux", group: "Go to", label: "Linux environments", icon: <Layers size={15} />, run: () => st.setView("linux") },
-      { id: "v-tunnels", group: "Go to", label: "Tunnels", icon: <Waypoints size={15} />, run: () => st.setView("tunnels") },
-      { id: "v-tools", group: "Go to", label: "Network tools", icon: <Wrench size={15} />, run: () => st.setView("tools") },
-      { id: "v-settings", group: "Go to", label: "Settings", icon: <Settings size={15} />, run: () => st.setView("settings") },
+      { id: "new-conn", group: "Actions", label: "New SSH connection", icon: <Plus size={14} />, run: () => st.editConnection(newProfile()) },
+      { id: "split-r", group: "Actions", label: "Split pane right", hint: "Ctrl+Shift+D", icon: <Columns2 size={14} />, run: () => st.splitActive("row") },
+      { id: "split-d", group: "Actions", label: "Split pane down", hint: "Ctrl+Shift+E", icon: <Rows2 size={14} />, run: () => st.splitActive("col") },
+      { id: "theme", group: "Actions", label: settings.terminalTheme === "dark" ? "Use light terminal" : "Use dark terminal", icon: settings.terminalTheme === "dark" ? <Sun size={14} /> : <Moon size={14} />, run: () => st.setSettings({ terminalTheme: settings.terminalTheme === "dark" ? "light" : "dark" }) },
+      { id: "v-servers", group: "Go to", label: "Servers", icon: <Server size={14} />, run: () => st.setView("servers") },
+      { id: "v-linux", group: "Go to", label: "Linux environments", icon: <Layers size={14} />, run: () => st.setView("linux") },
+      { id: "v-tunnels", group: "Go to", label: "Tunnels", icon: <Waypoints size={14} />, run: () => st.setView("tunnels") },
+      { id: "v-tools", group: "Go to", label: "Network tools", icon: <Wrench size={14} />, run: () => st.setView("tools") },
+      { id: "v-sessions", group: "Go to", label: "Sessions overview", icon: <Star size={14} />, run: () => st.setView("sessions") },
+      { id: "v-containers", group: "Go to", label: "Containers", icon: <Box size={14} />, run: () => st.setView("containers") },
+      { id: "v-macros", group: "Go to", label: "Macros", icon: <ScrollText size={14} />, run: () => st.setView("macros") },
+      { id: "v-home", group: "Go to", label: "Home", icon: <House size={14} />, run: () => st.goHome() },
+      { id: "settings", group: "Actions", label: "Configuration…", icon: <Settings size={14} />, run: () => st.setSettingsOpen(true) },
+      { id: "new-session", group: "Actions", label: "New session…", hint: "Ctrl+Shift+N", icon: <Plus size={14} />, run: () => st.setNewSession(true) },
+      { id: "shortcuts", group: "Actions", label: "Keyboard shortcuts", icon: <Keyboard size={14} />, run: () => st.setHelpDialog("shortcuts") },
     );
     return a;
   }, [connections, shells, distros, settings.terminalTheme]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -89,11 +95,11 @@ export function CommandPalette() {
   return (
     <Dialog.Root open={open} onOpenChange={st.setPalette}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/15" />
-        <Dialog.Content className="anim-pop fixed left-1/2 top-[14vh] z-50 w-[600px] -translate-x-1/2 overflow-hidden rounded-2xl border border-line bg-white shadow-pop outline-none">
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/35" />
+        <Dialog.Content className="anim-pop fixed left-1/2 top-[12vh] z-50 w-[600px] max-w-[calc(100vw-32px)] -translate-x-1/2 overflow-hidden rounded-[4px] border border-border-strong bg-panel shadow-pop outline-none">
           <Dialog.Title className="sr-only">Command palette</Dialog.Title>
-          <div className="flex items-center gap-2 border-b border-line px-4">
-            <Search size={16} className="text-faint" />
+          <div className="flex items-center gap-2 border-b border-border px-3">
+            <Search size={14} className="text-muted" />
             <input
               autoFocus
               value={q}
@@ -107,25 +113,25 @@ export function CommandPalette() {
                 if (e.key === "Enter") go(results[sel]);
               }}
               placeholder="Connect to a server, open a shell, run an action…"
-              className="h-13 flex-1 bg-transparent text-[14px] outline-none placeholder:text-faint"
+              className="h-[36px] flex-1 bg-transparent text-[13px] text-fg outline-none placeholder:text-faint"
             />
           </div>
-          <div className="scroll-thin max-h-[50vh] overflow-y-auto p-1.5">
-            {results.length === 0 && <div className="px-3 py-6 text-center text-[12.5px] text-faint">No matches</div>}
+          <div className="scroll-thin max-h-[50vh] overflow-y-auto py-1">
+            {results.length === 0 && <div className="px-3 py-6 text-center text-[12px] text-muted">No matches</div>}
             {results.map((a, i) => {
               const header = a.group !== lastGroup ? a.group : null;
               lastGroup = a.group;
               return (
                 <div key={a.id}>
-                  {header && <div className="px-2.5 pb-1 pt-2 text-[10.5px] font-semibold uppercase tracking-wider text-faint">{header}</div>}
+                  {header && <div className="px-3 pb-0.5 pt-1.5 text-[11px] font-semibold text-muted">{header}</div>}
                   <button
                     onMouseEnter={() => setSel(i)}
                     onClick={() => go(a)}
-                    className={clsx("flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px]", i === sel ? "bg-black/[0.055]" : "")}
+                    className={clsx("flex h-[26px] w-full items-center gap-2 px-3 text-left text-[12px]", i === sel ? "bg-select text-fg" : "text-fg-2")}
                   >
-                    <span className="text-mute">{a.icon}</span>
-                    <span className="font-medium">{a.label}</span>
-                    {a.hint && <span className="ml-auto truncate pl-4 font-mono text-[11px] text-faint">{a.hint}</span>}
+                    <span className="text-muted">{a.icon}</span>
+                    <span>{a.label}</span>
+                    {a.hint && <span className="ml-auto truncate pl-4 font-mono text-[11px] text-muted">{a.hint}</span>}
                   </button>
                 </div>
               );

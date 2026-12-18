@@ -2,8 +2,10 @@ import { create } from "zustand";
 import { api, type ConnectionProfile, type Credentials, type OpenSpec, type ShellInfo } from "../lib/api";
 import { paneIds, removePane, resizeAt, splitPane, type Dir, type LayoutNode } from "../lib/layout";
 
-export type View = "terminal" | "sessions" | "local" | "remote" | "servers" | "containers" | "cloud" | "linux" | "tunnels" | "tools" | "settings";
-export type RightTab = "linux" | "server";
+export type View = "terminal" | "sessions" | "local" | "remote" | "servers" | "containers" | "cloud" | "linux" | "tunnels" | "tools" | "macros";
+/** Tabs of the left side panel. */
+export type SideTab = "sessions" | "sftp" | "tools" | "macros" | "monitor";
+export type HelpDialog = "shortcuts" | "about" | null;
 export type PaneStatus = "connecting" | "open" | "exited" | "error";
 
 export interface PaneState {
@@ -49,27 +51,46 @@ export interface Settings {
   lowResource: boolean;
   metricsInterval: number;
   scrollback: number;
-  rightPanel: boolean;
   sidebar: boolean;
+  toolbar: boolean;
   banner: boolean;
+  /** Switch the side panel to the SFTP browser when an SSH session logs in. */
+  followSftp: boolean;
 }
 
-const DEFAULT_SETTINGS: Settings = {
+export const DEFAULT_SETTINGS: Settings = {
   terminalTheme: "dark",
   fontSize: 13,
   lowResource: false,
   metricsInterval: 3,
   scrollback: 10000,
-  rightPanel: true,
   sidebar: true,
+  toolbar: true,
   banner: true,
+  followSftp: true,
 };
+
+const RECOVER_KEY = "session.last";
+
+/** A pane spec with anything session-specific (shared connection ids) removed, safe to store. */
+function storableSpec(spec: OpenSpec): OpenSpec | null {
+  switch (spec.type) {
+    case "ssh":
+      return { type: "ssh", profile: spec.profile };
+    case "wsl":
+      return spec.install ? null : spec;
+    default:
+      return spec;
+  }
+}
 
 let seq = 0;
 const uid = (p: string) => `${p}${Date.now().toString(36)}${(seq++).toString(36)}`;
 
 export function specTitle(spec: OpenSpec, shells: ShellInfo[]): string {
   switch (spec.type) {
+    case "client":
+      return spec.protocol.toUpperCase() + " · " + spec.host;
     case "local":
       return shells.find((s) => s.id === spec.shellId)?.name ?? shells.find((s) => s.isDefault)?.name ?? "Local";
     case "ssh":
@@ -85,7 +106,7 @@ export function specTitle(spec: OpenSpec, shells: ShellInfo[]): string {
 
 interface AppStore {
   view: View;
-  rightTab: RightTab;
+  sideTab: SideTab;
   settings: Settings;
   shells: ShellInfo[];
   connections: ConnectionProfile[];
@@ -99,11 +120,17 @@ interface AppStore {
   notices: Notice[];
   unread: number;
   newSessionOpen: boolean;
+  sessionPreset: "ssh" | "x11" | "local";
   remoteDialog: { protocol: "rdp" | "vnc"; host?: string } | null;
   focusMode: boolean;
+  settingsOpen: boolean;
+  helpDialog: HelpDialog;
+  /** Tabs that were open when the app last ran, for "Recover previous sessions". Emptied once recovered. */
+  lastSessions: OpenSpec[];
 
   setView(v: View): void;
-  setRightTab(t: RightTab): void;
+  goHome(): void;
+  setSideTab(t: SideTab): void;
   setSettings(p: Partial<Settings>): void;
   loadInitial(): Promise<void>;
   refreshConnections(): Promise<void>;
@@ -123,14 +150,17 @@ interface AppStore {
   editConnection(p: ConnectionProfile | null): void;
   setSearchOpenFor(paneId: string | null): void;
   markRead(): void;
-  setNewSession(open: boolean): void;
+  setNewSession(open: boolean, preset?: "ssh" | "x11" | "local"): void;
   setRemoteDialog(d: { protocol: "rdp" | "vnc"; host?: string } | null): void;
   setFocusMode(on: boolean): void;
+  setSettingsOpen(open: boolean): void;
+  setHelpDialog(d: HelpDialog): void;
+  recoverSessions(): void;
 }
 
 export const useApp = create<AppStore>((set, get) => ({
   view: "terminal",
-  rightTab: "linux",
+  sideTab: "sessions",
   settings: DEFAULT_SETTINGS,
   shells: [],
   connections: [],
@@ -144,11 +174,19 @@ export const useApp = create<AppStore>((set, get) => ({
   notices: [],
   unread: 0,
   newSessionOpen: false,
+  sessionPreset: "ssh",
   remoteDialog: null,
   focusMode: false,
+  settingsOpen: false,
+  helpDialog: null,
+  lastSessions: [],
 
   setView: (view) => set({ view }),
-  setRightTab: (rightTab) => set({ rightTab, settings: { ...get().settings, rightPanel: true } }),
+  goHome: () => set({ view: "terminal", activeTab: null }),
+  setSideTab(sideTab) {
+    set({ sideTab });
+    if (!get().settings.sidebar) get().setSettings({ sidebar: true });
+  },
   setSettings(p) {
     const settings = { ...get().settings, ...p };
     set({ settings });
@@ -162,7 +200,8 @@ export const useApp = create<AppStore>((set, get) => ({
       api.settings().catch(() => ({}) as Record<string, unknown>),
     ]);
     const ui = (stored.ui ?? {}) as Partial<Settings>;
-    set({ shells, connections, settings: { ...DEFAULT_SETTINGS, ...ui } });
+    const last = Array.isArray(stored[RECOVER_KEY]) ? (stored[RECOVER_KEY] as OpenSpec[]) : [];
+    set({ shells, connections, settings: { ...DEFAULT_SETTINGS, ...ui }, lastSessions: last });
   },
 
   async refreshConnections() {
@@ -227,7 +266,7 @@ export const useApp = create<AppStore>((set, get) => ({
         }
       }
       let activeTab = s.activeTab;
-      if (!tabs.find((t) => t.id === activeTab)) activeTab = tabs.length ? tabs[tabs.length - 1].id : null;
+      if (activeTab && !tabs.find((t) => t.id === activeTab)) activeTab = tabs.length ? tabs[tabs.length - 1].id : null;
       return { panes, tabs, activeTab };
     });
   },
@@ -291,10 +330,47 @@ export const useApp = create<AppStore>((set, get) => ({
   editConnection: (editing) => set({ editing }),
   setSearchOpenFor: (searchOpenFor) => set({ searchOpenFor }),
   markRead: () => set({ unread: 0 }),
-  setNewSession: (newSessionOpen) => set({ newSessionOpen }),
+  setNewSession: (newSessionOpen, sessionPreset = "ssh") => set({ newSessionOpen, sessionPreset }),
   setRemoteDialog: (remoteDialog) => set({ remoteDialog }),
   setFocusMode: (focusMode) => set({ focusMode }),
+  setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
+  setHelpDialog: (helpDialog) => set({ helpDialog }),
+
+  recoverSessions() {
+    const { lastSessions, connections, openTab } = get();
+    // One-shot: the list describes the previous run, so don't reopen it twice.
+    set({ lastSessions: [] });
+    for (const spec of lastSessions) {
+      // Use the current saved profile so edits made since then apply.
+      if (spec.type === "ssh" && spec.profile.id) {
+        const current = connections.find((c) => c.id === spec.profile.id);
+        if (current) openTab({ type: "ssh", profile: current });
+        continue;
+      }
+      openTab(spec);
+    }
+  },
 }));
+
+// Remember the open tabs (first pane of each) so they can be recovered after a
+// restart. An empty set is never saved, so closing every tab keeps the last set.
+// Only storage is updated: `lastSessions` keeps describing the previous run
+// until it is recovered.
+let rememberTimer: number | undefined;
+useApp.subscribe((s, prev) => {
+  if (s.tabs === prev.tabs) return;
+  window.clearTimeout(rememberTimer);
+  rememberTimer = window.setTimeout(() => {
+    const st = useApp.getState();
+    const specs = st.tabs
+      .map((t) => st.panes[paneIds(t.layout)[0]]?.spec)
+      .filter((x): x is OpenSpec => !!x)
+      .map(storableSpec)
+      .filter((x): x is OpenSpec => !!x);
+    if (specs.length === 0) return;
+    api.setSetting(RECOVER_KEY, specs).catch(() => {});
+  }, 800);
+});
 
 export function activePane(): PaneState | null {
   const s = useApp.getState();

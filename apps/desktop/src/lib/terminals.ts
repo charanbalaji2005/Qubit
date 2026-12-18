@@ -25,11 +25,11 @@ export const LIGHT: ITheme = {
 };
 
 export const DARK: ITheme = {
-  background: "#0c0c0e",
-  foreground: "#e6e6e8",
-  cursor: "#f5f5f5",
-  cursorAccent: "#0c0c0e",
-  selectionBackground: "#ffffff30",
+  background: "#141414",
+  foreground: "#e6e6e6",
+  cursor: "#f0f0f0",
+  cursorAccent: "#141414",
+  selectionBackground: "#2f80ed66",
   black: "#1c1c1f", red: "#ff6b6b", green: "#5bd98a", yellow: "#f6c560", blue: "#6aa8ff", magenta: "#c792ea", cyan: "#5fd7d7", white: "#d4d4d8",
   brightBlack: "#6b6b73", brightRed: "#ff8787", brightGreen: "#7ee2a3", brightYellow: "#ffd479", brightBlue: "#8cbcff", brightMagenta: "#d7aefb", brightCyan: "#8de6e6", brightWhite: "#ffffff",
 };
@@ -92,12 +92,12 @@ export function ensureTerminal(paneId: string): Entry {
   host.style.height = "100%";
   const term = new Terminal({
     allowProposedApi: true,
-    fontFamily: '"JetBrains Mono", "Cascadia Code", "SF Mono", Consolas, monospace',
+    fontFamily: '"JetBrains Mono", "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace',
     fontSize: settings.fontSize,
-    lineHeight: 1.25,
+    lineHeight: 1.15,
     scrollback: settings.scrollback,
     cursorBlink: !settings.lowResource,
-    cursorStyle: "bar",
+    cursorStyle: "block",
     theme: theme(),
     macOptionIsMeta: true,
     rightClickSelectsWord: false,
@@ -193,62 +193,42 @@ function markActivity(paneId: string) {
 }
 
 const pad = (t: string, n: number) => (t.length > n ? t.slice(0, n - 1) + "…" : t + " ".repeat(n - t.length));
-
-/** Qubit's dotted "Q" mark, drawn procedurally (orange → amber gradient). */
-export function qubitArt(): string[] {
-  const rows: string[] = [];
-  const R = 4.6;
-  for (let y = -5; y <= 6; y++) {
-    let line = "";
-    for (let x = -11; x <= 12; x++) {
-      const fx = x / 2.1;
-      const r = Math.hypot(fx, y);
-      const ring = Math.abs(r - R) < 0.75 && !(fx > 1.2 && y > 1.2 && Math.abs(fx - y) < 1.4);
-      const tail = fx > 1.4 && y > 1.4 && Math.abs(fx - y) < 0.7 && r < R + 2.4;
-      const orbit = Math.abs(fx * 0.28 + y * 0.95 - 0) < 0.45 && r < R - 1.2;
-      line += ring || tail ? "⣿" : orbit ? "⠶" : " ";
-    }
-    const c = [208, 208, 209, 209, 214, 214, 215, 215, 220, 220, 221, 221][y + 5];
-    rows.push(`\x1b[38;5;${c}m${line}\x1b[0m`);
-  }
-  return rows;
-}
+const center = (t: string, n: number) => {
+  const s = t.length > n ? t.slice(0, n) : t;
+  const left = Math.floor((n - s.length) / 2);
+  return " ".repeat(left) + s + " ".repeat(n - s.length - left);
+};
 
 /**
- * MobaXterm-style welcome box for local sessions. Every value is read from the
- * system at open time; nothing is invented.
+ * Welcome box for local sessions. Every value is read from the system at open
+ * time; nothing is invented.
  */
 async function writeBanner(e: Entry, title: string) {
   try {
     const s = await api.systemSummary();
     const up = s.uptimeSecs >= 3600 ? `${Math.floor(s.uptimeSecs / 3600)}h ${Math.floor((s.uptimeSecs % 3600) / 60)}m` : `${Math.floor(s.uptimeSecs / 60)} min`;
-    const ok = (b: boolean) => (b ? "\x1b[32m✔\x1b[0m" : "\x1b[2m✘\x1b[0m");
-    const rows: [string, string][] = [
-      ["Session", title],
-      ["OS", s.os ?? "unknown"],
-      ["Kernel", s.kernel ?? "unknown"],
-      ["Host", `${s.username ?? "?"}@${s.hostname ?? "?"}`],
-      ["Uptime", up],
-    ];
-    const w = 46;
-    const K = 10;
-    const line = "─".repeat(w + 2);
+    // Kept narrow (box = w + 4 columns) so it does not wrap when the pane is
+    // later split in half.
+    const w = Math.min(56, Math.max(40, e.term.cols - 6));
+    const B = "\x1b[38;5;245m";
+    const R = "\x1b[0m";
+    const row = (text: string, style = "") => `${B}│${R} ${style}${pad(text, w)}${R} ${B}│${R}`;
+    const item = (label: string, value: string, color = "\x1b[38;5;39m") =>
+      `${B}│${R} \x1b[38;5;214m➤${R} ${pad(label, 10)}${color}${pad(value, w - 12)}${R} ${B}│${R}`;
     const out: string[] = [];
-    out.push(`\x1b[38;5;244m╭${line}╮\x1b[0m`);
-    out.push(`\x1b[38;5;244m│\x1b[0m \x1b[1;38;5;208m${pad("• Qubit Terminal •", w)}\x1b[0m \x1b[38;5;244m│\x1b[0m`);
-    out.push(`\x1b[38;5;244m│\x1b[0m \x1b[2m${pad("Terminal · SSH · SFTP · tunnels · local Linux", w)}\x1b[0m \x1b[38;5;244m│\x1b[0m`);
-    out.push(`\x1b[38;5;244m├${line}┤\x1b[0m`);
-    for (const [k, v] of rows) out.push(`\x1b[38;5;244m│\x1b[0m \x1b[38;5;214m${pad(k, K)}\x1b[0m${pad(v, w - K)} \x1b[38;5;244m│\x1b[0m`);
-    out.push(`\x1b[38;5;244m│\x1b[0m \x1b[38;5;214m${pad("SSH agent", K)}\x1b[0m${ok(s.sshAgent)}${" ".repeat(w - K - 1)} \x1b[38;5;244m│\x1b[0m`);
-    out.push(`\x1b[38;5;244m│\x1b[0m \x1b[38;5;214m${pad("Tunnels", K)}\x1b[0m\x1b[35m${pad(String(s.activeTunnels) + " active", w - K)}\x1b[0m \x1b[38;5;244m│\x1b[0m`);
-    out.push(`\x1b[38;5;244m╰${line}╯\x1b[0m`);
-    // Put the mark beside the box when the terminal is wide enough.
-    const art = qubitArt();
-    const wide = e.term.cols >= 24 + 3 + w + 4;
-    const lines = wide
-      ? out.map((l, i) => `${art[i] ?? " ".repeat(24)}   ${l}`)
-      : out;
-    e.term.write("\r\n" + lines.join("\r\n") + "\r\n\r\n");
+    out.push(`${B}┌${"─".repeat(w + 2)}┐${R}`);
+    out.push(row(center("• Qubit Terminal •", w), "\x1b[1;38;5;255m"));
+    out.push(row(center("(SSH client, SFTP, tunnels and network tools)", w), "\x1b[38;5;250m"));
+    out.push(row(""));
+    out.push(item("Session", title, "\x1b[38;5;255m"));
+    out.push(item("System", s.os ?? "unknown"));
+    out.push(item("Kernel", s.kernel ?? "unknown"));
+    out.push(item("User", `${s.username ?? "?"}@${s.hostname ?? "?"}`));
+    out.push(item("Uptime", up));
+    out.push(item("SSH agent", s.sshAgent ? "running" : "not running", s.sshAgent ? "\x1b[32m" : "\x1b[38;5;244m"));
+    out.push(item("Tunnels", `${s.activeTunnels} active`));
+    out.push(`${B}└${"─".repeat(w + 2)}┘${R}`);
+    e.term.write("\r\n" + out.join("\r\n") + "\r\n\r\n");
     return s.os;
   } catch {
     return null;
@@ -295,7 +275,21 @@ export async function openSession(paneId: string) {
   };
 
   try {
-    const opened = await api.open(pane.spec, cols, rows, channel, pane.credentials);
+    const spec = pane.spec;
+    const install = spec.type === "wsl" && spec.install ? spec.name :
+      spec.type === "linux" && !(await api.containers(spec.engine)).some(c => c.name.split(",").includes("qubit-" + spec.distroId)) ? spec.distroId : null;
+    if (install) {
+      const approved = await ask(`Set up ${install} on this computer? This may download a Linux image and use disk space. You can keep using remote sessions without installing it.`,
+        { title: "Optional local environment", okLabel: "Set up", cancelLabel: "Skip" });
+      const current = useApp.getState().panes[paneId];
+      if (!current || current.attempt !== attempt) return;
+      if (!approved) {
+        e.term.write("Setup skipped. No environment was installed.\r\n");
+        useApp.getState().updatePane(paneId, { status: "exited", sessionId: null });
+        return;
+      }
+    }
+    const opened = await api.open(spec, cols, rows, channel, pane.credentials);
     const now = useApp.getState().panes[paneId];
     if (!now || now.attempt !== attempt) {
       api.close(opened.sessionId).catch(() => {});
@@ -308,7 +302,12 @@ export async function openSession(paneId: string) {
     if (useApp.getState().panes[paneId]?.status !== "open") return;
     api.resize(opened.sessionId, e.term.cols, e.term.rows).catch(() => {});
     if (useApp.getState().view === "terminal") e.term.focus();
-    if (pane.spec.type === "ssh") useApp.getState().refreshConnections();
+    if (pane.spec.type === "ssh") {
+      useApp.getState().refreshConnections();
+      // Like classic SSH suites, show the remote file browser once logged in.
+      const st = useApp.getState();
+      if (st.settings.followSftp && st.settings.sidebar && !pane.spec.shareSessionId && st.sideTab === "sessions") st.setSideTab("sftp");
+    }
   } catch (err) {
     const error = isApiError(err) ? err : { code: "error", message: String(err) };
     // Keep typed credentials only across a host-key confirmation, so trusting the
@@ -333,7 +332,7 @@ export function disposeTerminal(paneId: string) {
 export function searchPane(paneId: string, q: string, dir: "next" | "prev") {
   const e = entries.get(paneId);
   if (!e || !q) return false;
-  const opts = { caseSensitive: false, decorations: { matchOverviewRuler: "#f59e0b", activeMatchColorOverviewRuler: "#2563eb", matchBackground: "#fde68a", activeMatchBackground: "#93c5fd" } };
+  const opts = { caseSensitive: false, decorations: { matchOverviewRuler: "#e5a33a", activeMatchColorOverviewRuler: "#2f80ed", matchBackground: "#7a5a1a", activeMatchBackground: "#2f80ed" } };
   return dir === "next" ? e.search.findNext(q, opts) : e.search.findPrevious(q, opts);
 }
 

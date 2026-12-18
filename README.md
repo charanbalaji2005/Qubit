@@ -1,6 +1,6 @@
 <p align="center"><img src="apps/desktop/src-tauri/icons/128x128@2x.png" width="96" alt="Qubit"></p>
 <h1 align="center">Qubit</h1>
-<p align="center">A local-first terminal, SSH and DevOps workspace — MobaXterm's toolbox with a modern, white "liquid glass" interface.</p>
+<p align="center">A local-first terminal, SSH and DevOps workspace — a classic, dense desktop interface in the style of MobaXterm.</p>
 
 ![Qubit with a split SSH session, live server monitor and SFTP](docs/screenshots/workspace.png)
 
@@ -13,6 +13,25 @@ Qubit is a native desktop app built with **Rust + Tauri 2 + React/TypeScript**. 
 The Linux `.deb` installer is **5.2 MB** — Tauri uses the system webview, and Linux images are pulled on demand instead of bundled.
 
 ## Windows download
+
+The Windows 0.1.0-r2 download predates the classic UI. Build from source for the latest toolbar, session picker and optional local environment setup.
+
+### Classic desktop sessions
+
+Use **Session** to open SSH, a local shell, WSL, Linux containers, RDP, VNC, a web address or a command-line client. Use **Terminal** to duplicate a session or export its current scrollback. Exported text can contain sensitive terminal output.
+
+Remote sessions work without installing Linux. New WSL and container environments ask before setup. Choosing Skip leaves the environment uninstalled.
+
+| Option | Local requirements |
+| --- | --- |
+| SSH and graphical SFTP | Built into Qubit |
+| SFTP, X11 | OpenSSH sftp or ssh. X11 requires an X server and SSH forwarding support. On Windows DISPLAY defaults to localhost:0.0 if unset. |
+| Serial | PuTTY Plink on Windows or picocom on Unix |
+| Mosh | Local mosh and remote mosh-server |
+| FTP, Rlogin, Telnet | Matching local client. These protocols are unencrypted. |
+| RDP, VNC, Browser | System viewer or browser |
+
+Command-line tools must be on PATH. Qubit does not distribute MobaXterm, its plugins or its license.
 
 [Windows x64 installer](https://github.com/charanbalaji2005/Qubit/releases/download/windows-0.1.0-r2/Qubit-Setup.exe) · [SHA-256](https://github.com/charanbalaji2005/Qubit/releases/download/windows-0.1.0-r2/SHA256SUMS)
 
@@ -34,13 +53,13 @@ The Render blueprint serves only the download page, installer and checksum. [Dep
 | **Tunnels** | Local (`-L`) and SOCKS5 dynamic (`-D`) forwarding with live byte counters. Binds to `127.0.0.1` by default; a warning appears if you expose one to the network. |
 | **Local Linux** | Detects WSL 2, Docker and Podman. Launch Ubuntu, Debian, Fedora, Red Hat UBI, CentOS Stream, Rocky, Alma, Oracle, Arch, Alpine, openSUSE, Kali, Amazon Linux, Nix and Gentoo as unprivileged containers with a persistent home volume — or install WSL distributions. Free; nothing runs in the cloud. |
 | **Network tools** | TCP ping, DNS (A/AAAA/MX/TXT/NS/SOA/SRV/CAA/CNAME) and reverse DNS, authorized port check, IPv4/IPv6 subnet calculator, local interfaces. |
-| **Interface** | Colored, animated icon system; tab icons that follow the OS each server reports; MobaXterm-style session banner built from real system data; New Session picker (SSH, local shell, WSL, Linux container, RDP, VNC); Sessions tree; workspaces grouped by environment; notifications; focus mode. |
+| **Interface** | Dark desktop layout: menu bar, toolbar, side panel with Sessions / SFTP / Tools / Macros / Monitor tabs, numbered session tabs and a Home tab with quick connect and session recovery. Flat colour-coded icons; tab icons that follow the OS each server reports; session banner built from real system data; Session settings dialog (SSH, shell, WSL, Linux container, RDP, VNC); live remote-monitoring status bar; notifications; focus mode. |
 | **Remote desktops** | RDP and VNC hosts open in the system client (Remote Desktop Connection, Screen Sharing, FreeRDP, Remmina, TigerVNC) and are remembered for one-click access. |
 | **Containers** | Docker/Podman container list with start, stop, restart and an interactive shell tab. |
 | **Organisation** | Saved connections with folders, tags, favorites, environment labels (production/staging/dev/research), `~/.ssh/config` import, copyable `ssh` commands (never containing secrets), command palette (<kbd>Ctrl</kbd>+<kbd>K</kbd>). |
 | **Security** | Passwords and passphrases live only in the OS keychain (Windows Credential Manager, macOS Keychain, Secret Service). SQLite stores references, never secrets. Audit log of connections, transfers, deletions, tunnels and broadcasts. Least-privilege Tauri capabilities and a strict CSP. |
 
-See [docs/ROADMAP.md](docs/ROADMAP.md) for the full feature matrix, including what is planned next (cloud provider APIs, RDP/VNC, Docker/Kubernetes GUIs, AI assistant…).
+See [docs/ROADMAP.md](docs/ROADMAP.md) for the full feature matrix, including what is planned next (cloud provider APIs, RDP/VNC, Docker/Kubernetes GUIs…).
 
 ## Quick start (development)
 

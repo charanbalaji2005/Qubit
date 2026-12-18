@@ -1,46 +1,33 @@
+// The main area: a tab strip (Home, one tab per session, the open page) over
+// the terminal layouts, the Home screen, or a full page view.
 import clsx from "clsx";
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import { Box, Columns2, Container, Layers, Maximize2, Minimize2, Plus, Radio, Rows2, Server, SquareTerminal, Terminal, X } from "lucide-react";
-import { Fragment, useRef } from "react";
-import { newProfile } from "../lib/api";
+import { Box, Layers, Minimize2, Play, Plus, Radio, RotateCcw, Search, Server, SquareTerminal, X } from "lucide-react";
+import { Fragment, useMemo, useRef, useState, type ReactNode } from "react";
+import { newProfile, type ConnectionProfile } from "../lib/api";
 import { paneIds, type LayoutNode } from "../lib/layout";
-import { useApp, type PaneState, type Tab } from "../store/app";
-import { TerminalPane } from "./TerminalPane";
+import { useApp, type PaneState, type Tab, type View } from "../store/app";
 import { paneDistro } from "./Chrome";
-import { DistroBadge, IconTile, LiveDot } from "./icons";
-import { IconButton } from "./ui";
+import { AppIcon, DistroBadge, LiveDot, PALETTE } from "./icons";
+import { parseQuick, quickConnect } from "./Sidebar";
+import { TerminalPane } from "./TerminalPane";
+import { Button, menuContent, menuIcon, menuItem, menuLabel, menuSep } from "./ui";
 
-export function paneIcon(p: PaneState | undefined, size = 14) {
-  if (!p) return <SquareTerminal size={size} />;
-  switch (p.spec.type) {
-    case "ssh":
-      return <Server size={size} />;
-    case "linux":
-    case "wsl":
-      return <Layers size={size} />;
-    case "container":
-      return <Container size={size} />;
-    default:
-      return <SquareTerminal size={size} />;
-  }
-}
-
-/** Colored icon for a terminal tab or pane. */
-export function PaneIcon({ p, size = 22 }: { p: PaneState | undefined; size?: number }) {
-  if (!p) return <IconTile icon={Terminal} tone="ink" size={size} />;
+/** Small icon for a terminal tab or pane: the distro when known, else the session kind. */
+export function PaneIcon({ p, size = 14 }: { p: PaneState | undefined; size?: number }) {
+  if (!p) return <SquareTerminal size={size} color={PALETTE.white} />;
   const distro = paneDistro(p);
-  if (p.status === "connecting") return <IconTile icon={p.spec.type === "ssh" ? Server : Terminal} tone="blue" size={size} animate="pulse" />;
   if (distro && distro !== "linux") return <DistroBadge id={distro} size={size} />;
   switch (p.spec.type) {
     case "ssh":
-      return <IconTile icon={Server} tone={p.spec.profile.env === "production" ? "rose" : "emerald"} size={size} />;
+      return <Server size={size} color={p.spec.profile.env === "production" ? PALETTE.red : PALETTE.green} strokeWidth={1.9} />;
     case "container":
-      return <IconTile icon={Box} tone="cyan" size={size} />;
+      return <Box size={size} color={PALETTE.cyan} strokeWidth={1.9} />;
     case "linux":
     case "wsl":
-      return <IconTile icon={Layers} tone="orange" size={size} />;
+      return <Layers size={size} color={PALETTE.orange} strokeWidth={1.9} />;
     default:
-      return <IconTile icon={Terminal} tone="ink" size={size} />;
+      return <SquareTerminal size={size} color={PALETTE.slate} strokeWidth={1.9} />;
   }
 }
 
@@ -56,7 +43,7 @@ function Splitter({ dir, onDrag }: { dir: "row" | "col"; onDrag: (delta: number,
       ref={ref}
       role="separator"
       aria-orientation={dir === "row" ? "vertical" : "horizontal"}
-      className={clsx("group relative z-10 shrink-0", dir === "row" ? "w-1.5 cursor-col-resize" : "h-1.5 cursor-row-resize")}
+      className={clsx("z-10 shrink-0 bg-border hover:bg-accent", dir === "row" ? "w-[4px] cursor-col-resize" : "h-[4px] cursor-row-resize")}
       onPointerDown={(e) => {
         const parent = ref.current?.parentElement;
         if (!parent) return;
@@ -75,9 +62,7 @@ function Splitter({ dir, onDrag }: { dir: "row" | "col"; onDrag: (delta: number,
         window.addEventListener("pointermove", move);
         window.addEventListener("pointerup", up);
       }}
-    >
-      <div className={clsx("absolute rounded-full bg-ink/0 transition-colors group-hover:bg-ink/20", dir === "row" ? "inset-y-2 left-0.5 w-0.5" : "inset-x-2 top-0.5 h-0.5")} />
-    </div>
+    />
   );
 }
 
@@ -108,41 +93,44 @@ function Layout({ tab, node, path, multi }: { tab: Tab; node: LayoutNode; path: 
   );
 }
 
-export function NewTabMenu({ children }: { children: React.ReactNode }) {
+export function NewTabMenu({ children }: { children: ReactNode }) {
   const shells = useApp((s) => s.shells);
   const connections = useApp((s) => s.connections);
-  const { openTab, editConnection, setView } = useApp.getState();
-  const item = "flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-[12.5px] outline-none data-[highlighted]:bg-black/[0.05]";
+  const { openTab, editConnection, setView, setNewSession } = useApp.getState();
   return (
-    <Menu.Root>
+    <Menu.Root modal={false}>
       <Menu.Trigger asChild>{children}</Menu.Trigger>
       <Menu.Portal>
-        <Menu.Content align="start" sideOffset={6} className="anim-pop z-50 min-w-[240px] rounded-xl border border-line bg-white p-1 shadow-pop">
-          <Menu.Label className="px-2 pb-1 pt-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-faint">Local shells</Menu.Label>
+        <Menu.Content align="start" sideOffset={2} className={clsx(menuContent, "min-w-[260px]")}>
+          <Menu.Item className={clsx(menuItem, "font-semibold")} onSelect={() => setNewSession(true)}>
+            <AppIcon id="session" size={13} className={menuIcon} /> New session…
+          </Menu.Item>
+          <Menu.Separator className={menuSep} />
+          <Menu.Label className={menuLabel}>Local shells</Menu.Label>
           {shells.map((s) => (
-            <Menu.Item key={s.id} className={item} onSelect={() => openTab({ type: "local", shellId: s.id })}>
-              <SquareTerminal size={14} className="text-mute" /> {s.name}
-              {s.isDefault && <span className="ml-auto text-[10.5px] text-faint">default</span>}
+            <Menu.Item key={s.id} className={menuItem} onSelect={() => openTab({ type: "local", shellId: s.id })}>
+              <AppIcon id="local" size={13} className={menuIcon} /> {s.name}
+              {s.isDefault && <span className="ml-auto pl-4 text-[11px] text-muted">default</span>}
             </Menu.Item>
           ))}
           {connections.length > 0 && (
             <>
-              <Menu.Separator className="my-1 h-px bg-line" />
-              <Menu.Label className="px-2 pb-1 pt-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-faint">SSH</Menu.Label>
-              {connections.slice(0, 8).map((c) => (
-                <Menu.Item key={c.id} className={item} onSelect={() => openTab({ type: "ssh", profile: c })}>
-                  <Server size={14} className="text-mute" /> {c.name}
-                  <span className="ml-auto truncate pl-3 font-mono text-[10.5px] text-faint">{c.host}</span>
+              <Menu.Separator className={menuSep} />
+              <Menu.Label className={menuLabel}>Saved sessions</Menu.Label>
+              {connections.slice(0, 10).map((c) => (
+                <Menu.Item key={c.id} className={menuItem} onSelect={() => openTab({ type: "ssh", profile: c })}>
+                  <AppIcon id="servers" size={13} className={menuIcon} /> {c.name}
+                  <span className="ml-auto truncate pl-4 font-mono text-[10.5px] text-muted">{c.host}</span>
                 </Menu.Item>
               ))}
             </>
           )}
-          <Menu.Separator className="my-1 h-px bg-line" />
-          <Menu.Item className={item} onSelect={() => editConnection(newProfile())}>
-            <Plus size={14} className="text-mute" /> New SSH connection…
+          <Menu.Separator className={menuSep} />
+          <Menu.Item className={menuItem} onSelect={() => editConnection(newProfile())}>
+            <Plus size={13} className={menuIcon} /> New SSH connection…
           </Menu.Item>
-          <Menu.Item className={item} onSelect={() => setView("linux")}>
-            <Layers size={14} className="text-mute" /> Launch local Linux…
+          <Menu.Item className={menuItem} onSelect={() => setView("linux")}>
+            <AppIcon id="linux" size={13} className={menuIcon} /> Launch local Linux…
           </Menu.Item>
         </Menu.Content>
       </Menu.Portal>
@@ -150,149 +138,254 @@ export function NewTabMenu({ children }: { children: React.ReactNode }) {
   );
 }
 
+export const VIEW_LABEL: Record<Exclude<View, "terminal">, { label: string; icon: string }> = {
+  sessions: { label: "Sessions", icon: "sessions" },
+  local: { label: "Local terminals", icon: "local" },
+  remote: { label: "Remote desktops", icon: "remote" },
+  servers: { label: "Servers", icon: "servers" },
+  containers: { label: "Containers", icon: "containers" },
+  cloud: { label: "Cloud providers", icon: "cloud" },
+  linux: { label: "Linux environments", icon: "linux" },
+  tunnels: { label: "Tunneling", icon: "tunnels" },
+  tools: { label: "Network tools", icon: "tools" },
+  macros: { label: "Macros", icon: "macros" },
+};
+
+const tabBase = "group relative -mb-px flex h-[27px] shrink-0 cursor-default items-center gap-1.5 border border-b-0 px-2 text-[12px]";
+const tabOn = "border-border bg-bg text-fg";
+const tabOff = "border-transparent text-fg-2 hover:bg-raised";
+
+export function TabStrip() {
+  const tabs = useApp((s) => s.tabs);
+  const activeTab = useApp((s) => s.activeTab);
+  const panes = useApp((s) => s.panes);
+  const view = useApp((s) => s.view);
+  const focusMode = useApp((s) => s.focusMode);
+  const { setActiveTab, closeTab, goHome, setView, setFocusMode } = useApp.getState();
+  const page = view !== "terminal" ? VIEW_LABEL[view] : null;
+  const homeActive = view === "terminal" && !activeTab;
+
+  return (
+    <div role="tablist" className="scroll-thin flex h-[30px] shrink-0 items-end gap-0.5 overflow-x-auto overflow-y-hidden border-b border-border bg-chrome px-1">
+      <button role="tab" aria-selected={homeActive} title="Home" onClick={goHome} className={clsx(tabBase, "px-2.5", homeActive ? tabOn : tabOff)}>
+        <AppIcon id="home" size={14} />
+      </button>
+      {tabs.map((t, i) => {
+        const ids = paneIds(t.layout);
+        const p = panes[t.activePane] ?? panes[ids[0]];
+        const isActive = view === "terminal" && t.id === activeTab;
+        const activity = ids.some((id) => panes[id]?.activity);
+        return (
+          <div
+            key={t.id}
+            role="tab"
+            aria-selected={isActive}
+            title={p?.spec.type === "ssh" ? `${p.spec.profile.username}@${p.spec.profile.host}` : p?.title}
+            onMouseDown={(e) => {
+              if (e.button === 1) {
+                e.preventDefault();
+                closeTab(t.id);
+              } else if (e.button === 0) setActiveTab(t.id);
+            }}
+            className={clsx(tabBase, "max-w-[230px] pr-1", isActive ? tabOn : tabOff)}
+          >
+            {isActive && <span className="absolute inset-x-0 -top-px h-[2px] bg-accent" />}
+            <PaneIcon p={p} size={14} />
+            <span className="truncate">
+              <span className="text-muted">{i + 1}. </span>
+              {p?.title ?? "Terminal"}
+            </span>
+            {ids.length > 1 && <span className="text-[10.5px] text-muted">[{ids.length}]</span>}
+            {t.broadcast && <Radio size={11} className="shrink-0 text-bad" aria-label="MultiExec on" />}
+            {activity && !isActive ? <LiveDot tone="busy" size={6} /> : <LiveDot tone={statusTone(p)} size={6} />}
+            <button
+              aria-label="Close tab"
+              title="Close tab"
+              className={clsx("ml-0.5 rounded-[2px] p-0.5 text-muted hover:bg-bad hover:text-white", !isActive && "opacity-0 group-hover:opacity-100")}
+              onMouseDown={(e) => e.stopPropagation()}
+              onClick={() => closeTab(t.id)}
+            >
+              <X size={11} />
+            </button>
+          </div>
+        );
+      })}
+      {page && (
+        <div role="tab" aria-selected className={clsx(tabBase, "pr-1", tabOn)}>
+          <span className="absolute inset-x-0 -top-px h-[2px] bg-accent" />
+          <AppIcon id={page.icon} size={14} />
+          <span className="truncate">{page.label}</span>
+          <button aria-label="Close page" title="Close" className="ml-0.5 rounded-[2px] p-0.5 text-muted hover:bg-bad hover:text-white" onClick={() => setView("terminal")}>
+            <X size={11} />
+          </button>
+        </div>
+      )}
+      <NewTabMenu>
+        <button aria-label="New tab" title="New tab" className="mb-[3px] ml-0.5 flex h-[22px] w-[24px] shrink-0 items-center justify-center rounded-[2px] text-fg-2 hover:bg-hover hover:text-fg data-[state=open]:bg-hover">
+          <Plus size={14} />
+        </button>
+      </NewTabMenu>
+      {focusMode && (
+        <button
+          title="Exit focus mode"
+          onClick={() => setFocusMode(false)}
+          className="mb-[3px] ml-auto flex h-[22px] shrink-0 items-center gap-1 rounded-[2px] px-2 text-[11.5px] text-fg-2 hover:bg-hover hover:text-fg"
+        >
+          <Minimize2 size={12} /> Exit focus mode
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Terminal layouts for every tab (kept mounted so sessions survive tab switches), or Home. */
 export function Workspace() {
   const tabs = useApp((s) => s.tabs);
   const activeTab = useApp((s) => s.activeTab);
   const panes = useApp((s) => s.panes);
-  const focusMode = useApp((s) => s.focusMode);
-  const { setActiveTab, closeTab, splitActive, toggleBroadcast, setFocusMode } = useApp.getState();
+  const { toggleBroadcast } = useApp.getState();
   const tab = tabs.find((t) => t.id === activeTab);
   const broadcastTargets = tab ? paneIds(tab.layout).map((id) => panes[id]) : [];
   const prodInBroadcast = broadcastTargets.some((p) => p?.spec.type === "ssh" && p.spec.profile.env === "production");
 
   return (
-    <div className="glass flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-3xl">
-      <div className="flex h-16 shrink-0 items-center gap-1.5 px-3">
-        <div className="scroll-thin flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
-          {tabs.map((t) => {
-            const ids = paneIds(t.layout);
-            const p = panes[t.activePane] ?? panes[ids[0]];
-            const isActive = t.id === activeTab;
-            const activity = ids.some((id) => panes[id]?.activity);
-            return (
-              <div
-                key={t.id}
-                role="tab"
-                aria-selected={isActive}
-                onMouseDown={(e) => {
-                  if (e.button === 1) {
-                    e.preventDefault();
-                    closeTab(t.id);
-                  } else setActiveTab(t.id);
-                }}
-                className={clsx(
-                  "q-hover group relative flex h-11 max-w-[240px] shrink-0 cursor-default items-center gap-2.5 rounded-xl pl-3 pr-2 text-[13.5px] transition-colors",
-                  isActive ? "bg-white text-ink shadow-[0_1px_3px_rgba(0,0,0,0.06),0_0_0_1px_rgba(0,0,0,0.05)]" : "text-ink-2 hover:bg-black/[0.04]",
-                )}
-              >
-                <span className="relative">
-                  <PaneIcon p={p} size={22} />
-                  <span className="absolute -bottom-0.5 -right-0.5 rounded-full ring-2 ring-white">
-                    <LiveDot tone={statusTone(p)} size={7} />
-                  </span>
-                </span>
-                <span className="truncate font-medium">{p?.title ?? "Terminal"}</span>
-                {ids.length > 1 && <span className="rounded-md bg-black/[0.06] px-1.5 text-[10.5px] font-semibold text-mute">{ids.length}</span>}
-                {activity && !isActive && <span className="h-1.5 w-1.5 rounded-full bg-info anim-pulse" title="New output" />}
-                {t.broadcast && <Radio size={13} className="text-warn anim-pulse" />}
-                <button
-                  aria-label="Close tab"
-                  className="ml-0.5 rounded-md p-0.5 text-faint transition-opacity hover:bg-black/[0.06] hover:text-ink"
-                  onMouseDown={(e) => e.stopPropagation()}
-                  onClick={() => closeTab(t.id)}
-                >
-                  <X size={14} />
-                </button>
-                {isActive && <span className="q-active-bar absolute -bottom-1.5 left-3 right-3 h-[3px] rounded-full" />}
-              </div>
-            );
-          })}
-          <NewTabMenu>
-            <button aria-label="New tab" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-ink-2 transition-transform hover:rotate-90 hover:bg-black/[0.05]">
-              <Plus size={19} />
-            </button>
-          </NewTabMenu>
-        </div>
-        <div className="flex items-center gap-0.5 pl-2">
-          <IconButton className="!h-9 !w-9" label="Split right (Ctrl+Shift+D)" disabled={!tab} onClick={() => splitActive("row")}><Columns2 size={18} /></IconButton>
-          <IconButton className="!h-9 !w-9" label="Split down (Ctrl+Shift+E)" disabled={!tab} onClick={() => splitActive("col")}><Rows2 size={18} /></IconButton>
-          <IconButton className="!h-9 !w-9" label={focusMode ? "Exit focus mode" : "Focus mode (hide side panels)"} onClick={() => setFocusMode(!focusMode)}>
-            {focusMode ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
-          </IconButton>
-          <IconButton
-            label="Broadcast input to all panes in this tab (MultiExec)"
-            disabled={!tab || broadcastTargets.length < 2}
-            active={tab?.broadcast}
-            className={clsx("!h-9 !w-9", tab?.broadcast && "!bg-amber-500/15 !text-amber-700")}
-            onClick={() => tab && toggleBroadcast(tab.id)}
-          >
-            <Radio size={18} />
-          </IconButton>
-        </div>
-      </div>
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-bg">
       {tab?.broadcast && (
-        <div className={clsx("flex items-center gap-2 border-b px-3 py-1.5 text-[12px]", prodInBroadcast ? "border-bad/20 bg-red-500/[0.06] text-red-800" : "border-amber-500/20 bg-amber-500/[0.07] text-amber-900")}>
-          <Radio size={13} />
-          <span className="font-medium">Broadcasting keystrokes to {broadcastTargets.length} panes:</span>
-          <span className="truncate">{broadcastTargets.map((p) => p?.title).join(" · ")}</span>
-          {prodInBroadcast && <span className="font-semibold">— includes production</span>}
-          <button className="ml-auto font-medium underline-offset-2 hover:underline" onClick={() => toggleBroadcast(tab.id)}>Stop</button>
+        <div className={clsx("flex h-[24px] shrink-0 items-center gap-2 border-b px-2 text-[12px]", prodInBroadcast ? "border-bad/50 bg-bad/15 text-[#ffb4b0]" : "border-warn/40 bg-warn/10 text-[#f5d08a]")}>
+          <Radio size={12} />
+          <span className="font-semibold">MultiExec:</span>
+          <span className="truncate">typing goes to {broadcastTargets.length} panes — {broadcastTargets.map((p) => p?.title).join(", ")}</span>
+          {prodInBroadcast && <span className="shrink-0 font-semibold text-bad">(includes production)</span>}
+          <button className="ml-auto shrink-0 underline-offset-2 hover:underline" onClick={() => toggleBroadcast(tab.id)}>Stop</button>
         </div>
       )}
-      <div className="relative min-h-0 flex-1 px-3 pb-3">
+      <div className="relative min-h-0 flex-1">
         {tabs.map((t) => (
-          <div key={t.id} className={clsx("absolute inset-x-3 bottom-3 top-0", t.id === activeTab ? "visible" : "invisible")}>
+          <div key={t.id} className={clsx("absolute inset-0", t.id === activeTab ? "visible" : "invisible")}>
             <Layout tab={t} node={t.layout} path={[]} multi={paneIds(t.layout).length > 1} />
           </div>
         ))}
-        {tabs.length === 0 && <Welcome />}
+        {!tab && <Home />}
       </div>
     </div>
   );
 }
 
-function Welcome() {
+function SessionChip({ c }: { c: ConnectionProfile }) {
+  return (
+    <button
+      onClick={() => useApp.getState().openTab({ type: "ssh", profile: c })}
+      title={`${c.username}@${c.host}${c.port !== 22 ? `:${c.port}` : ""}`}
+      className="flex h-[22px] min-w-0 items-center gap-1.5 rounded-[2px] px-1.5 text-left hover:bg-raised"
+    >
+      <AppIcon id="servers" size={13} />
+      <span className="truncate text-fg-2">{c.name}</span>
+      {c.name !== `${c.username}@${c.host}` && <span className="truncate text-muted">({c.username})</span>}
+    </button>
+  );
+}
+
+/** Home screen: start a terminal, recover the last sessions, find a session, recent sessions. */
+function Home() {
   const shells = useApp((s) => s.shells);
   const connections = useApp((s) => s.connections);
-  const { openTab, setView } = useApp.getState();
+  const lastSessions = useApp((s) => s.lastSessions);
+  const { openTab, recoverSessions, toast } = useApp.getState();
+  const [q, setQ] = useState("");
   const def = shells.find((s) => s.isDefault) ?? shells[0];
-  const card = "q-hover glass flex flex-col items-start gap-2.5 rounded-2xl p-4 text-left transition-transform hover:-translate-y-0.5";
+  const recent = useMemo(() => [...connections].sort((a, b) => (b.lastUsedAt ?? 0) - (a.lastUsedAt ?? 0)).slice(0, 12), [connections]);
+  const query = q.trim().toLowerCase();
+  const matches = query ? connections.filter((c) => [c.name, c.host, c.username].some((v) => v.toLowerCase().includes(query))).slice(0, 8) : [];
+
+  const submit = () => {
+    if (!query) return;
+    if (matches.length >= 1) {
+      openTab({ type: "ssh", profile: matches[0] });
+      setQ("");
+    } else if (quickConnect(q)) setQ("");
+    else toast("error", "No saved session matches. Type user@host[:port] to connect to a new server.");
+  };
+
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-8 p-8">
-      <div className="text-center">
-        <img src="/logo.png" alt="" className="mx-auto mb-4 h-14 w-14 rounded-2xl shadow-lg" />
-        <h1 className="text-[22px] font-semibold tracking-tight">Welcome to Qubit</h1>
-        <p className="mt-1 text-[13px] text-mute">Terminals, servers and tools in one local-first workspace.</p>
-      </div>
-      <div className="grid w-full max-w-[720px] grid-cols-3 gap-3">
-        <button className={card} onClick={() => openTab({ type: "local", shellId: def?.id })}>
-          <IconTile icon={SquareTerminal} tone="ink" size={36} />
-          <div className="text-[13px] font-semibold">Open {def?.name ?? "a shell"}</div>
-          <div className="text-[12px] text-mute">A local terminal on this computer. <span className="kbd">Ctrl+Shift+T</span></div>
-        </button>
-        <button className={card} onClick={() => useApp.getState().editConnection(newProfile())}>
-          <IconTile icon={Server} tone="emerald" size={36} />
-          <div className="text-[13px] font-semibold">Connect a server</div>
-          <div className="text-[12px] text-mute">Any VPS or machine with SSH — password, key, agent or jump host.</div>
-        </button>
-        <button className={card} onClick={() => setView("linux")}>
-          <IconTile icon={Layers} tone="orange" size={36} />
-          <div className="text-[13px] font-semibold">Launch local Linux</div>
-          <div className="text-[12px] text-mute">Ubuntu, Fedora, Arch and more via WSL, Docker or Podman. Free.</div>
-        </button>
-      </div>
-      {connections.length > 0 && (
-        <div className="w-full max-w-[720px]">
-          <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-faint">Recent servers</div>
-          <div className="flex flex-wrap gap-2">
-            {[...connections].sort((a, b) => (b.lastUsedAt ?? 0) - (a.lastUsedAt ?? 0)).slice(0, 6).map((c) => (
-              <button key={c.id} className="q-hover glass flex items-center gap-2 rounded-xl px-3 py-2 text-[12.5px] hover:bg-white" onClick={() => openTab({ type: "ssh", profile: c })}>
-                <IconTile icon={Server} tone={c.env === "production" ? "rose" : "emerald"} size={20} /> {c.name}
-              </button>
-            ))}
+    <div className="scroll-thin flex h-full flex-col items-center overflow-y-auto px-6">
+      <div className="flex w-full max-w-[680px] flex-1 flex-col items-center justify-center py-10">
+        <div className="mb-7 flex items-center gap-3">
+          <img src="/logo.png" alt="" className="h-12 w-12" />
+          <div>
+            <div className="text-[26px] font-light leading-none tracking-tight text-fg">Qubit</div>
+            <div className="mt-1 text-[12px] text-muted">Terminal · SSH · SFTP · Tunnels · Network tools</div>
           </div>
         </div>
-      )}
+
+        <div className="flex gap-2">
+          <Button
+            className="h-[30px] min-w-[190px]"
+            icon={<Play size={13} className="fill-ok text-ok" />}
+            onClick={() => openTab({ type: "local", shellId: def?.id })}
+            title={def ? `${def.name} — ${def.program}` : undefined}
+          >
+            Start local terminal
+          </Button>
+          <Button
+            className="h-[30px] min-w-[190px]"
+            icon={<RotateCcw size={13} className="text-info" />}
+            disabled={lastSessions.length === 0}
+            title={lastSessions.length ? `Reopen ${lastSessions.length} session${lastSessions.length > 1 ? "s" : ""}` : "No previous sessions"}
+            onClick={recoverSessions}
+          >
+            Recover previous sessions
+          </Button>
+        </div>
+
+        <form
+          className="relative mt-4 w-full max-w-[420px]"
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit();
+          }}
+        >
+          <Search size={13} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-muted" />
+          <input
+            value={q}
+            spellCheck={false}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Find existing session or server name…"
+            className="h-[28px] w-full rounded-[2px] border border-border-strong bg-[#1b1b1c] pl-7 pr-2 text-[12px] outline-none placeholder:text-faint focus:border-accent"
+          />
+          {query && (
+            <div className="absolute inset-x-0 top-full z-10 mt-0.5 rounded-[2px] border border-border-strong bg-panel py-1 shadow-pop">
+              {matches.map((c, i) => (
+                <button key={c.id} type="button" onClick={() => openTab({ type: "ssh", profile: c })} className={clsx("flex h-[24px] w-full items-center gap-2 px-2 text-left", i === 0 ? "bg-select" : "hover:bg-raised")}>
+                  <AppIcon id="servers" size={13} />
+                  <span className="truncate">{c.name}</span>
+                  <span className="ml-auto truncate font-mono text-[11px] text-muted">{c.username}@{c.host}</span>
+                </button>
+              ))}
+              {matches.length === 0 && (
+                <div className="px-2 py-1 text-[12px] text-muted">
+                  No saved session matches.{" "}
+                  {parseQuick(q) ? <>Press Enter to connect to <span className="font-mono text-fg-2">{q.trim()}</span>.</> : null}
+                </div>
+              )}
+            </div>
+          )}
+        </form>
+
+        <div className="mt-8 w-full">
+          <div className="mb-1.5 border-b border-border pb-1 text-[12px] font-semibold text-fg-2">Recent sessions</div>
+          {recent.length === 0 ? (
+            <div className="py-2 text-[12px] text-muted">
+              No sessions yet.{" "}
+              <button className="text-info hover:underline" onClick={() => useApp.getState().setNewSession(true)}>Create a new session</button>{" "}
+              or press <span className="kbd">Ctrl+Shift+N</span>.
+            </div>
+          ) : (
+            <div className="grid grid-cols-3 gap-x-2">
+              {recent.map((c) => <SessionChip key={c.id} c={c} />)}
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

@@ -65,7 +65,7 @@ export function PromptHost() {
           width={420}
           footer={
             <>
-              <Button variant="ghost" onClick={() => finish(null)}>Cancel</Button>
+              <Button onClick={() => finish(null)}>Cancel</Button>
               <Button variant="primary" onClick={() => finish(value)}>OK</Button>
             </>
           }
@@ -79,21 +79,22 @@ export function PromptHost() {
         <Modal
           open
           onOpenChange={(o) => !o && finishAuth(null)}
-          title={<span className="flex items-center gap-2"><KeyRound size={16} /> {auth.request.name || "Additional verification"}</span>}
+          title={auth.request.name || "Additional verification"}
+          icon={<KeyRound size={14} className="text-warn" />}
           description={`${auth.request.host} is asking:`}
           width={440}
           footer={
             <>
-              <Button variant="ghost" onClick={() => finishAuth(null)}>Cancel</Button>
+              <Button onClick={() => finishAuth(null)}>Cancel</Button>
               <Button variant="primary" onClick={() => finishAuth(answers)}>Continue</Button>
             </>
           }
         >
-          {auth.request.instructions && <p className="mb-3 whitespace-pre-wrap text-[12.5px] text-mute">{auth.request.instructions}</p>}
+          {auth.request.instructions && <p className="mb-3 whitespace-pre-wrap text-[12px] text-muted">{auth.request.instructions}</p>}
           <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); finishAuth(answers); }}>
             {auth.request.prompts.map(([label, echo], i) => (
               <label key={i} className="block">
-                <span className="mb-1 block text-[12px] font-medium">{label.trim()}</span>
+                <span className="mb-1 block text-[12px] text-fg-2">{label.trim()}</span>
                 <Input
                   autoFocus={i === 0}
                   type={echo ? "text" : "password"}

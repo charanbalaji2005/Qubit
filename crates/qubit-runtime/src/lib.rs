@@ -5,6 +5,7 @@
 //! container sharing the host kernel).
 
 pub mod catalog;
+pub mod clients;
 mod detect;
 pub mod linux_env;
 mod monitor;

@@ -1,25 +1,26 @@
 import clsx from "clsx";
 import { useEffect, useRef, useState } from "react";
-import { MetricsPoller, StatusBar, TitleBar, Toasts } from "./components/Chrome";
+import { HelpDialogs, MenuBar, MetricsPoller, StatusBar, TitleBar, Toasts, Toolbar } from "./components/Chrome";
 import { CommandPalette } from "./components/CommandPalette";
 import { ConnectionDialog } from "./components/ConnectionDialog";
 import { PromptHost } from "./components/PromptHost";
-import { RightPanel } from "./components/RightPanel";
-import { Sidebar } from "./components/Sidebar";
+import { SidePanel, SideRail } from "./components/Sidebar";
 import { NewSessionDialog, RemoteDesktopDialog } from "./components/SessionDialogs";
-import { Workspace } from "./components/Workspace";
-import { newProfile } from "./lib/api";
+import { TabStrip, Workspace } from "./components/Workspace";
+import { commands } from "./lib/commands";
 import { startTerminalSync } from "./lib/terminals";
 import { useApp } from "./store/app";
-import { LinuxView } from "./views/LinuxView";
-import { ServersView } from "./views/ServersView";
-import { SettingsView } from "./views/SettingsView";
-import { ToolsView } from "./views/ToolsView";
 import { CloudView } from "./views/CloudView";
 import { ContainersView } from "./views/ContainersView";
+import { LinuxView } from "./views/LinuxView";
 import { LocalView } from "./views/LocalView";
 import { RemoteView } from "./views/RemoteView";
+import { ServersView } from "./views/ServersView";
 import { SessionsView } from "./views/SessionsView";
+import { SettingsDialog } from "./views/SettingsView";
+import { ToolsView } from "./views/ToolsView";
+
+const SIDE_KEY = "qubit.sideWidth";
 
 function SideHandle({ onDrag }: { onDrag: (dx: number) => void }) {
   const last = useRef(0);
@@ -27,7 +28,7 @@ function SideHandle({ onDrag }: { onDrag: (dx: number) => void }) {
     <div
       role="separator"
       aria-orientation="vertical"
-      className="group relative w-2 shrink-0 cursor-col-resize"
+      className="w-[4px] shrink-0 cursor-col-resize border-r border-border bg-panel hover:bg-accent"
       onPointerDown={(e) => {
         last.current = e.clientX;
         const move = (ev: PointerEvent) => {
@@ -43,9 +44,7 @@ function SideHandle({ onDrag }: { onDrag: (dx: number) => void }) {
         window.addEventListener("pointermove", move);
         window.addEventListener("pointerup", up);
       }}
-    >
-      <div className="absolute inset-y-6 left-[3px] w-0.5 rounded-full bg-transparent transition-colors group-hover:bg-ink/15" />
-    </div>
+    />
   );
 }
 
@@ -64,23 +63,31 @@ function useShortcuts() {
         s.setPalette(!s.paletteOpen);
       } else if (e.shiftKey && e.code === "KeyT") {
         handled();
-        s.openTab({ type: "local" });
+        commands.newLocalTerminal();
       } else if (e.shiftKey && e.code === "KeyW") {
         handled();
-        const tab = s.tabs.find((t) => t.id === s.activeTab);
-        if (tab) s.closePane(tab.activePane);
+        commands.closeActivePane();
       } else if (e.shiftKey && e.code === "KeyD") {
         handled();
-        s.splitActive("row");
+        commands.splitRight();
       } else if (e.shiftKey && e.code === "KeyE") {
         handled();
-        s.splitActive("col");
+        commands.splitDown();
       } else if (e.shiftKey && e.code === "KeyN") {
         handled();
-        s.setNewSession(true);
+        commands.newSession();
       } else if (e.shiftKey && e.code === "KeyS") {
         handled();
-        s.editConnection(newProfile());
+        commands.newSshConnection();
+      } else if (!e.shiftKey && (e.code === "Equal" || e.code === "NumpadAdd")) {
+        handled();
+        commands.fontBigger();
+      } else if (!e.shiftKey && (e.code === "Minus" || e.code === "NumpadSubtract")) {
+        handled();
+        commands.fontSmaller();
+      } else if (!e.shiftKey && (e.code === "Digit0" || e.code === "Numpad0")) {
+        handled();
+        commands.fontReset();
       } else if (e.code === "Tab" && s.tabs.length > 1) {
         handled();
         const i = s.tabs.findIndex((t) => t.id === s.activeTab);
@@ -93,12 +100,30 @@ function useShortcuts() {
   }, []);
 }
 
+function PageView() {
+  const view = useApp((s) => s.view);
+  return (
+    <div className="min-h-0 min-w-0 flex-1 overflow-hidden bg-bg">
+      {view === "sessions" && <SessionsView />}
+      {view === "local" && <LocalView />}
+      {view === "remote" && <RemoteView />}
+      {view === "servers" && <ServersView />}
+      {view === "containers" && <ContainersView />}
+      {view === "cloud" && <CloudView />}
+      {view === "linux" && <LinuxView />}
+      {view === "tunnels" && <ToolsView key="tunnels" initial="tunnels" />}
+      {view === "tools" && <ToolsView key="tools" />}
+      {view === "macros" && <ToolsView key="macros" initial="snippets" />}
+    </div>
+  );
+}
+
 export default function App() {
   const view = useApp((s) => s.view);
   const settings = useApp((s) => s.settings);
   const editing = useApp((s) => s.editing);
-  const [left, setLeft] = useState(250);
-  const [right, setRight] = useState(410);
+  const focusMode = useApp((s) => s.focusMode);
+  const [side, setSide] = useState(() => Number(localStorage.getItem(SIDE_KEY)) || 270);
   useShortcuts();
 
   useEffect(() => {
@@ -106,47 +131,36 @@ export default function App() {
     useApp.getState().loadInitial();
   }, []);
 
+  useEffect(() => {
+    const t = window.setTimeout(() => localStorage.setItem(SIDE_KEY, String(side)), 300);
+    return () => window.clearTimeout(t);
+  }, [side]);
+
   const terminal = view === "terminal";
-  const focusMode = useApp((s) => s.focusMode);
-  const showLeft = settings.sidebar && !(terminal && focusMode);
-  const showRight = terminal && settings.rightPanel && !focusMode;
+  const showSide = settings.sidebar && !focusMode;
+
   return (
-    <div className={clsx("flex h-full flex-col", settings.lowResource && "low-resource")}>
+    <div className={clsx("flex h-full flex-col bg-bg", settings.lowResource && "low-resource")}>
       <TitleBar />
-      <main className="flex min-h-0 flex-1 px-3 pb-3 pt-1">
-        {showLeft && (
+      {!focusMode && <MenuBar />}
+      {!focusMode && settings.toolbar && <Toolbar />}
+      <main className="flex min-h-0 flex-1">
+        {!focusMode && <SideRail />}
+        {showSide && (
           <>
-            <div className="flex min-h-0 shrink-0 flex-col" style={{ width: left }}>
-              <Sidebar />
+            <div className="flex min-h-0 shrink-0" style={{ width: side }}>
+              <SidePanel />
             </div>
-            <SideHandle onDrag={(dx) => setLeft((w) => Math.min(380, Math.max(210, w + dx)))} />
+            <SideHandle onDrag={(dx) => setSide((w) => Math.min(520, Math.max(200, w + dx)))} />
           </>
         )}
-        <div className={clsx("flex min-h-0 min-w-0 flex-1", !terminal && "hidden")}>
-          <Workspace />
-        </div>
-        {!terminal && (
-          <div className="glass min-h-0 min-w-0 flex-1 overflow-hidden rounded-3xl">
-            {view === "sessions" && <SessionsView />}
-            {view === "local" && <LocalView />}
-            {view === "remote" && <RemoteView />}
-            {view === "servers" && <ServersView />}
-            {view === "containers" && <ContainersView />}
-            {view === "cloud" && <CloudView />}
-            {view === "linux" && <LinuxView />}
-            {view === "tunnels" && <ToolsView initial="tunnels" />}
-            {view === "tools" && <ToolsView />}
-            {view === "settings" && <SettingsView />}
+        <section className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <TabStrip />
+          <div className={clsx("flex min-h-0 min-w-0 flex-1", !terminal && "hidden")}>
+            <Workspace />
           </div>
-        )}
-        {showRight && (
-          <>
-            <SideHandle onDrag={(dx) => setRight((w) => Math.min(560, Math.max(340, w - dx)))} />
-            <div className="flex min-h-0 shrink-0" style={{ width: right }}>
-              <RightPanel />
-            </div>
-          </>
-        )}
+          {!terminal && <PageView />}
+        </section>
       </main>
       <StatusBar />
       <MetricsPoller />
@@ -155,6 +169,8 @@ export default function App() {
       <PromptHost />
       <NewSessionDialog />
       <RemoteDesktopDialog />
+      <SettingsDialog />
+      <HelpDialogs />
       <Toasts />
     </div>
   );

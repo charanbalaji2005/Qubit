@@ -1,98 +1,91 @@
-// Qubit's colored icon system: gradient "app tiles" around Lucide glyphs,
-// distribution badges, and status indicators with subtle motion.
+// Qubit's icon set: flat Lucide glyphs, one solid colour per concept, the way
+// classic desktop toolbars colour-code their tools. Plus distribution badges
+// and status dots.
 import clsx from "clsx";
 import {
-  Box, Cloud, Container, FolderOpen, Home, Layers, Monitor, MonitorSmartphone, Network, Server, Settings, SquareTerminal,
-  Terminal, Waypoints, Wrench, Zap, type LucideIcon,
+  Box, Cloud, Columns2, FolderOpen, Gauge, House, Layers, Monitor, MonitorPlay, MonitorSmartphone, Network, Package, Radio,
+  ScrollText, Server, Settings, SquareTerminal, Star, Terminal, Waypoints, Wrench, Zap, type LucideIcon,
 } from "lucide-react";
 
-
-export const TONES = {
-  slate: ["#475569", "#1e293b"],
-  blue: ["#3b82f6", "#1d4ed8"],
-  sky: ["#38bdf8", "#0284c7"],
-  indigo: ["#818cf8", "#4f46e5"],
-  violet: ["#a78bfa", "#7c3aed"],
-  pink: ["#f472b6", "#db2777"],
-  rose: ["#fb7185", "#e11d48"],
-  orange: ["#fb923c", "#ea580c"],
-  amber: ["#fbbf24", "#d97706"],
-  green: ["#4ade80", "#16a34a"],
-  emerald: ["#34d399", "#059669"],
-  teal: ["#2dd4bf", "#0d9488"],
-  cyan: ["#22d3ee", "#0891b2"],
-  ink: ["#3f3f46", "#09090b"],
+export const PALETTE = {
+  blue: "#4ba0f5",
+  sky: "#38bdf8",
+  green: "#4ec267",
+  teal: "#2ec4b6",
+  cyan: "#22c3d6",
+  yellow: "#f2c443",
+  orange: "#f08c2e",
+  red: "#f0544f",
+  pink: "#e0679a",
+  violet: "#a87ff0",
+  slate: "#a6adb8",
+  white: "#e8e8e8",
 } as const;
-export type Tone = keyof typeof TONES;
 
-/** A rounded gradient tile with a white glyph. Hover wiggles the glyph. */
-export function IconTile({ icon: Icon, tone, size = 28, className, animate = "wiggle" }: { icon: LucideIcon; tone: Tone; size?: number; className?: string; animate?: "wiggle" | "spin" | "pulse" | "none" }) {
-  const [a, b] = TONES[tone];
-  return (
-    <span
-      className={clsx("q-tile relative inline-flex shrink-0 items-center justify-center text-white", `q-anim-${animate}`, className)}
-      style={{
-        width: size,
-        height: size,
-        borderRadius: Math.round(size * 0.3),
-        background: `linear-gradient(145deg, ${a}, ${b})`,
-        boxShadow: `0 1px 0 rgba(255,255,255,0.35) inset, 0 4px 10px -4px ${b}aa`,
-      }}
-    >
-      <Icon size={Math.round(size * 0.56)} strokeWidth={2.1} className="q-glyph" />
-    </span>
-  );
-}
-
-export const NAV_ICONS: Record<string, { icon: LucideIcon; tone: Tone }> = {
-  home: { icon: Home, tone: "blue" },
-  terminal: { icon: SquareTerminal, tone: "ink" },
-  sessions: { icon: Monitor, tone: "indigo" },
-  local: { icon: Layers, tone: "orange" },
-  remote: { icon: MonitorSmartphone, tone: "sky" },
-  servers: { icon: Server, tone: "emerald" },
-  containers: { icon: Box, tone: "cyan" },
-  cloud: { icon: Cloud, tone: "violet" },
-  tools: { icon: Wrench, tone: "amber" },
-  tunnels: { icon: Waypoints, tone: "teal" },
-  network: { icon: Network, tone: "teal" },
-  settings: { icon: Settings, tone: "slate" },
-  files: { icon: FolderOpen, tone: "amber" },
-  quick: { icon: Zap, tone: "pink" },
-  container: { icon: Container, tone: "cyan" },
-  shell: { icon: Terminal, tone: "ink" },
+export const ICONS: Record<string, { icon: LucideIcon; color: string }> = {
+  home: { icon: House, color: PALETTE.blue },
+  session: { icon: MonitorPlay, color: PALETTE.blue },
+  terminal: { icon: SquareTerminal, color: PALETTE.white },
+  sessions: { icon: Star, color: PALETTE.yellow },
+  local: { icon: Terminal, color: PALETTE.slate },
+  remote: { icon: MonitorSmartphone, color: PALETTE.sky },
+  servers: { icon: Server, color: PALETTE.green },
+  containers: { icon: Box, color: PALETTE.cyan },
+  cloud: { icon: Cloud, color: PALETTE.violet },
+  linux: { icon: Layers, color: PALETTE.orange },
+  packages: { icon: Package, color: PALETTE.orange },
+  tools: { icon: Wrench, color: PALETTE.orange },
+  tunnels: { icon: Waypoints, color: PALETTE.violet },
+  network: { icon: Network, color: PALETTE.teal },
+  settings: { icon: Settings, color: PALETTE.slate },
+  files: { icon: FolderOpen, color: PALETTE.yellow },
+  macros: { icon: ScrollText, color: PALETTE.pink },
+  quick: { icon: Zap, color: PALETTE.yellow },
+  split: { icon: Columns2, color: PALETTE.blue },
+  multiexec: { icon: Radio, color: PALETTE.red },
+  monitor: { icon: Gauge, color: PALETTE.green },
+  display: { icon: Monitor, color: PALETTE.sky },
 };
 
-export function NavIcon({ id, size = 26, animate }: { id: keyof typeof NAV_ICONS | string; size?: number; animate?: "wiggle" | "spin" | "pulse" | "none" }) {
-  const n = NAV_ICONS[id] ?? NAV_ICONS.terminal;
-  return <IconTile icon={n.icon} tone={n.tone} size={size} animate={animate} />;
+/** A coloured glyph for a named concept (see ICONS). */
+export function AppIcon({ id, size = 16, className, strokeWidth = 1.9 }: { id: string; size?: number; className?: string; strokeWidth?: number }) {
+  const n = ICONS[id] ?? ICONS.terminal;
+  const Icon = n.icon;
+  return <Icon size={size} color={n.color} strokeWidth={strokeWidth} className={clsx("shrink-0", className)} aria-hidden />;
+}
+
+/** A coloured Lucide glyph. */
+export function Glyph({ icon: Icon, color, size = 16, className }: { icon: LucideIcon; color: string; size?: number; className?: string }) {
+  return <Icon size={size} color={color} strokeWidth={1.9} className={clsx("shrink-0", className)} aria-hidden />;
 }
 
 // ---------------------------------------------------------------------------
-// Distribution images are packaged locally, so first paint needs no manifest fetch.
+// Distribution images are packaged locally (public/distro-logos, see its
+// README), so first paint needs no manifest fetch. Unknown ids fall back to a
+// plain monogram.
 // ---------------------------------------------------------------------------
 
 export const DISTROS: Record<string, { name: string; color: string; glyph: string }> = {
   ubuntu: { name: "Ubuntu", color: "#E95420", glyph: "U" },
-  debian: { name: "Debian", color: "#A80030", glyph: "D" },
+  debian: { name: "Debian", color: "#C70036", glyph: "D" },
   fedora: { name: "Fedora", color: "#3C6EB4", glyph: "F" },
   ubi: { name: "Red Hat", color: "#EE0000", glyph: "R" },
   centos: { name: "CentOS", color: "#932279", glyph: "C" },
   rocky: { name: "Rocky", color: "#10B981", glyph: "R" },
-  alma: { name: "AlmaLinux", color: "#0F4266", glyph: "A" },
+  alma: { name: "AlmaLinux", color: "#1A6FB0", glyph: "A" },
   oracle: { name: "Oracle", color: "#C74634", glyph: "O" },
   arch: { name: "Arch", color: "#1793D1", glyph: "A" },
-  alpine: { name: "Alpine", color: "#0D597F", glyph: "A" },
+  alpine: { name: "Alpine", color: "#2B79A8", glyph: "A" },
   opensuse: { name: "openSUSE", color: "#73BA25", glyph: "S" },
   kali: { name: "Kali", color: "#367BF0", glyph: "K" },
-  amazon: { name: "Amazon", color: "#FF9900", glyph: "A" },
+  amazon: { name: "Amazon", color: "#E88B00", glyph: "A" },
   nixos: { name: "Nix", color: "#5277C3", glyph: "N" },
-  gentoo: { name: "Gentoo", color: "#54487A", glyph: "G" },
-  mint: { name: "Mint", color: "#87CF3E", glyph: "M" },
+  gentoo: { name: "Gentoo", color: "#6E62A8", glyph: "G" },
+  mint: { name: "Mint", color: "#69A92E", glyph: "M" },
   windows: { name: "Windows", color: "#0078D4", glyph: "W" },
-  macos: { name: "macOS", color: "#6B7280", glyph: "" },
+  macos: { name: "macOS", color: "#8E8E93", glyph: "M" },
   freebsd: { name: "FreeBSD", color: "#AB2B28", glyph: "B" },
-  linux: { name: "Linux", color: "#3F3F46", glyph: "L" },
+  linux: { name: "Linux", color: "#5A5A5F", glyph: "L" },
 };
 
 /** Guess a distro id from an OS string such as "Ubuntu 24.04.1 LTS". */
@@ -108,48 +101,40 @@ export function distroFromOs(os: string | null | undefined): string | null {
   return rules.find(([k]) => s.includes(k))?.[1] ?? null;
 }
 
-export function DistroBadge({ id, size = 28, className }: { id: string | null | undefined; size?: number; className?: string }) {
+export function DistroBadge({ id, size = 16, className }: { id: string | null | undefined; size?: number; className?: string }) {
   const d = (id && DISTROS[id]) || DISTROS.linux;
   if (id && Object.hasOwn(DISTROS, id)) {
-    return <img src={`/distro-logos/${id}.svg`} alt={d.name} width={size} height={size} className={clsx("shrink-0", className)} />;
+    return <img src={`/distro-logos/${id}.svg`} alt={d.name} title={d.name} width={size} height={size} draggable={false} className={clsx("shrink-0", className)} />;
   }
   return (
     <span
-      className={clsx("q-tile q-anim-wiggle relative inline-flex shrink-0 items-center justify-center rounded-full font-bold text-white", className)}
-      style={{
-        width: size,
-        height: size,
-        fontSize: size * 0.46,
-        background: `radial-gradient(circle at 30% 25%, ${d.color}cc, ${d.color} 55%, ${d.color})`,
-        boxShadow: `0 0 0 ${Math.max(1, size / 14)}px #ffffff inset, 0 0 0 ${Math.max(1, size / 14)}px ${d.color}, 0 4px 10px -4px ${d.color}`,
-      }}
+      className={clsx("inline-flex shrink-0 select-none items-center justify-center font-semibold leading-none text-white", className)}
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.58), borderRadius: Math.max(2, Math.round(size * 0.22)), background: d.color }}
       title={d.name}
     >
-      <span className="q-glyph">{d.glyph || "●"}</span>
+      {d.glyph}
     </span>
   );
 }
 
-/** Live status dot with a radiating ring while active. */
-export function LiveDot({ tone, size = 8 }: { tone: "ok" | "warn" | "bad" | "idle" | "busy"; size?: number }) {
-  const color = { ok: "#16a34a", warn: "#d97706", bad: "#dc2626", idle: "#a1a1aa", busy: "#2563eb" }[tone];
-  return (
-    <span className="relative inline-flex shrink-0" style={{ width: size, height: size }}>
-      {(tone === "ok" || tone === "busy") && <span className="q-ping absolute inset-0 rounded-full" style={{ background: color }} />}
-      <span className="relative inline-block rounded-full" style={{ width: size, height: size, background: color }} />
-    </span>
-  );
+export type Tone = "ok" | "warn" | "bad" | "idle" | "busy";
+const TONE_COLOR: Record<Tone, string> = { ok: "#4ec267", warn: "#e5a33a", bad: "#f0544f", idle: "#6e6e70", busy: "#4ba0f5" };
+
+/** Small status dot. "busy" blinks; everything else is still. */
+export function LiveDot({ tone, size = 7 }: { tone: Tone; size?: number }) {
+  return <span className={clsx("inline-block shrink-0 rounded-full", tone === "busy" && "anim-blink")} style={{ width: size, height: size, background: TONE_COLOR[tone] }} />;
 }
 
+/** Page header for the full-page views. */
 export function ViewHeader({ icon, title, subtitle, actions }: { icon: string; title: string; subtitle?: string; actions?: React.ReactNode }) {
   return (
-    <div className="q-hover mb-5 flex items-center gap-4">
-      <NavIcon id={icon} size={46} animate="pulse" />
+    <div className="mb-4 flex items-center gap-3 border-b border-border pb-3">
+      <AppIcon id={icon} size={26} strokeWidth={1.7} />
       <div className="min-w-0 flex-1">
-        <h1 className="text-[24px] font-bold tracking-tight">{title}</h1>
-        {subtitle && <p className="text-[13px] text-mute">{subtitle}</p>}
+        <h1 className="text-[16px] font-semibold leading-tight">{title}</h1>
+        {subtitle && <p className="mt-0.5 text-[12px] text-muted">{subtitle}</p>}
       </div>
-      {actions && <div className="flex shrink-0 gap-2">{actions}</div>}
+      {actions && <div className="flex shrink-0 items-center gap-1.5">{actions}</div>}
     </div>
   );
 }
