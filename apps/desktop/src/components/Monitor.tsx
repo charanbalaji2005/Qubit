@@ -60,6 +60,11 @@ export function MonitorPanel() {
         <div className="truncate text-[12px] font-semibold">{target}</div>
         <div className="truncate text-[11px] text-muted">{d.os ?? (metrics ? "Unknown OS" : "Waiting for data…")}{d.kernel ? ` · ${d.kernel}` : ""}</div>
       </div>
+      {pane?.spec.type === "ssh" && metrics?.kind !== "ssh" && (
+        <div className="border-b border-border px-2.5 py-1.5 text-[11.5px] text-muted">
+          {pane.status === "connecting" ? "Connecting…" : "Not connected"} — server metrics appear once {pane.title} is connected. Showing this computer.
+        </div>
+      )}
       {error && <div className="border-b border-border px-2.5 py-1.5 text-[11.5px] text-bad">{error}</div>}
       <Row label={`CPU${d.cpuCount ? ` (${d.cpuCount} cores)` : ""}`} value={pct(d.cpu)}>
         <Spark points={history} pick={(p) => p.cpu} color={PALETTE.blue} />

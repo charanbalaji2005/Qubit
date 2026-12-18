@@ -83,6 +83,9 @@ jobs:
           # Optional signing. Leave unset to produce unsigned builds.
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # Optional opt-in usage statistics: the restricted qubit_ingest URL
+          # (see apps/desktop/src-tauri/telemetry.sql). Unset = feature off.
+          QUBIT_TELEMETRY_URL: ${{ secrets.QUBIT_TELEMETRY_URL }}
         with:
           projectPath: apps/desktop
           args: --target ${{ matrix.target }}

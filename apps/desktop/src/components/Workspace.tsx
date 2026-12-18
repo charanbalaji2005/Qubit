@@ -2,9 +2,10 @@
 // the terminal layouts, the Home screen, or a full page view.
 import clsx from "clsx";
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import { Box, Layers, Minimize2, CirclePlus, Plus, Radio, RotateCcw, Search, Server, SquareTerminal, X, Monitor } from "lucide-react";
+import { Box, ChevronDown, Layers, Minimize2, CirclePlus, Plus, Radio, RotateCcw, Search, Server, SquareTerminal, X, Monitor } from "lucide-react";
 import { Fragment, useMemo, useRef, useState, type ReactNode } from "react";
 import { newProfile, type ConnectionProfile } from "../lib/api";
+import { commands } from "../lib/commands";
 import { paneIds, type LayoutNode } from "../lib/layout";
 import { useApp, type PaneState, type Tab, type View } from "../store/app";
 import { paneDistro } from "./Chrome";
@@ -150,6 +151,10 @@ export const VIEW_LABEL: Record<Exclude<View, "terminal">, { label: string; icon
   tunnels: { label: "Tunneling", icon: "tunnels" },
   tools: { label: "Network tools", icon: "tools" },
   macros: { label: "Macros", icon: "macros" },
+  kubernetes: { label: "Kubernetes", icon: "kubernetes" },
+  devops: { label: "DevOps", icon: "devops" },
+  plugins: { label: "Plugins", icon: "plugins" },
+  devtools: { label: "Dev tools", icon: "devtools" },
 };
 
 const tabBase = "qtab group relative -mb-px flex h-[27px] shrink-0 cursor-default items-center gap-1.5 border border-b-0 px-2 text-[12px]";
@@ -179,7 +184,10 @@ export function TabStrip() {
   const homeActive = view === "terminal" && !activeTab;
 
   return (
-    <div role="tablist" className="scroll-thin flex h-[30px] shrink-0 items-end gap-1 overflow-x-auto overflow-y-hidden border-b border-border bg-chrome px-2">
+    <div
+      role="tablist"
+      onDoubleClick={(e) => e.target === e.currentTarget && commands.newLocalTerminal()}
+      className="scroll-thin flex h-[30px] shrink-0 items-end gap-1 overflow-x-auto overflow-y-hidden border-b border-border bg-chrome px-2">
       <button role="tab" aria-selected={homeActive} title="Home" onClick={goHome} className={clsx(tabBase, "px-3", homeActive ? tabOn : tabOff)}>
         <HomeGlyph size={16} />
       </button>
@@ -233,9 +241,17 @@ export function TabStrip() {
           </button>
         </div>
       )}
+      <button
+        aria-label="New tab"
+        title="New local terminal (Ctrl+Shift+T)"
+        onClick={commands.newLocalTerminal}
+        className="qtab qtab-new mb-[4px] flex h-[18px] w-[24px] shrink-0 items-center justify-center text-fg"
+      >
+        <Plus size={13} strokeWidth={3} />
+      </button>
       <NewTabMenu>
-        <button aria-label="New tab" title="New tab" className="qtab qtab-new mb-[4px] flex h-[18px] w-[24px] shrink-0 items-center justify-center text-fg">
-          <Plus size={13} strokeWidth={3} />
+        <button aria-label="More new tab options" title="New session, shell or saved server…" className="-ml-2 mb-[4px] flex h-[18px] w-[14px] shrink-0 items-center justify-center rounded-[2px] text-muted hover:bg-hover hover:text-fg data-[state=open]:bg-hover">
+          <ChevronDown size={11} />
         </button>
       </NewTabMenu>
       {focusMode && (

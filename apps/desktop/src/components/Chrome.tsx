@@ -7,10 +7,12 @@ import {
   ArrowDown, ArrowUp, Bell, Check, CheckCircle2, ChevronDown, CircleHelp, Clock, Columns2, Cpu, Gauge, HardDrive, Info, Keyboard, MemoryStick,
   Minus, Network, Power, Rows2, Square, X, XCircle, type LucideIcon,
 } from "lucide-react";
-import { forwardRef, useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { createContext, forwardRef, useContext, useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { create } from "zustand";
 import { api, type AppInfo, type HostMetrics, type LocalMetrics } from "../lib/api";
 import { commands } from "../lib/commands";
+import { runPluginCommand, usePlugins } from "../lib/plugins";
+import { COMPACT_WIDTH, useWindowWidth } from "../lib/runtime";
 import { ago, bytes, duration, kb, pct, rate } from "../lib/format";
 import { paneIds } from "../lib/layout";
 import { useActivePane, useApp, type PaneState } from "../store/app";
@@ -98,6 +100,18 @@ export function MenuBar() {
   const st = useApp.getState();
   const noPane = !pane;
   const isSsh = pane?.spec.type === "ssh";
+  const plugins = usePlugins((s) => s.list?.plugins);
+  useEffect(() => {
+    if (!usePlugins.getState().list) usePlugins.getState().load();
+  }, []);
+  const pluginEntries: Entry[] = (plugins ?? [])
+    .filter((p) => p.enabled && p.manifest && (p.manifest.commands.length > 0 || p.manifest.panel))
+    .flatMap((p) => [
+      { kind: "sep" } as Entry,
+      { kind: "label", label: p.manifest!.name } as Entry,
+      ...(p.manifest!.panel ? [{ label: "Open panel", run: () => { usePlugins.getState().open(p.id); st.setView("plugins"); } } as Entry] : []),
+      ...p.manifest!.commands.map((c) => ({ label: c.title, run: () => runPluginCommand(p, c) }) as Entry),
+    ]);
 
   const menus: { id: string; label: string; entries: Entry[] }[] = [
     {
@@ -164,9 +178,14 @@ export function MenuBar() {
       label: "Tools",
       entries: [
         { label: "Network tools", icon: <AppIcon id="network" size={13} />, run: () => st.setView("tools") },
-        { label: "SSH tunnels", icon: <AppIcon id="tunnels" size={13} />, run: () => st.setView("tunnels") },
+        { label: "Servers management…", icon: <AppIcon id="servers" size={13} />, run: () => st.setManager("servers") },
+        { label: "SSH tunnel manager…", icon: <AppIcon id="tunnels" size={13} />, run: () => st.setManager("tunnels") },
+        { label: "SSH tunnels page", run: () => st.setView("tunnels") },
         { label: "Linux environments", icon: <AppIcon id="linux" size={13} />, run: () => st.setView("linux") },
         { label: "Containers", icon: <AppIcon id="containers" size={13} />, run: () => st.setView("containers") },
+        { label: "Kubernetes", icon: <AppIcon id="kubernetes" size={13} />, run: () => st.setView("kubernetes") },
+        { label: "DevOps pipelines and toolchain", icon: <AppIcon id="devops" size={13} />, run: () => st.setView("devops") },
+        { label: "Developer tools (XML, JSON, encoders)", icon: <AppIcon id="devtools" size={13} />, run: () => st.setView("devtools") },
         { label: "Local terminals", icon: <AppIcon id="local" size={13} />, run: () => st.setView("local") },
         { kind: "sep" },
         { label: "Remote desktop (RDP)…", icon: <AppIcon id="remote" size={13} />, run: () => st.setRemoteDialog({ protocol: "rdp" }) },
@@ -194,6 +213,15 @@ export function MenuBar() {
         { label: "Manage macros", run: () => st.setView("macros") },
         { kind: "sep" },
         { label: "MultiExec (type in all panes)", checked: !!tab?.broadcast, disabled: !tab, run: commands.toggleMultiExec },
+      ],
+    },
+    {
+      id: "plugins",
+      label: "Plugins",
+      entries: [
+        { label: "Manage plugins", icon: <AppIcon id="plugins" size={13} />, run: () => st.setView("plugins") },
+        { label: "Reload plugins", run: () => usePlugins.getState().load() },
+        ...pluginEntries,
       ],
     },
     {
@@ -232,9 +260,13 @@ export function MenuBar() {
 // Toolbar
 // ---------------------------------------------------------------------------
 
-type ToolButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & { icon: ReactNode; label: string; active?: boolean; dropdown?: boolean };
+type ToolButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & { icon: ReactNode; label: string; active?: boolean; dropdown?: boolean; compact?: boolean };
 
-const ToolButton = forwardRef<HTMLButtonElement, ToolButtonProps>(function ToolButton({ icon, label, active, title, dropdown, className, ...rest }, ref) {
+/** Icon-only toolbar (small windows). */
+const CompactToolbar = createContext(false);
+
+const ToolButton = forwardRef<HTMLButtonElement, ToolButtonProps>(function ToolButton({ icon, label, active, title, dropdown, compact: compactProp, className, ...rest }, ref) {
+  const compact = useContext(CompactToolbar) || compactProp;
   return (
     <button
       ref={ref}
@@ -242,26 +274,29 @@ const ToolButton = forwardRef<HTMLButtonElement, ToolButtonProps>(function ToolB
       title={title ?? label}
       {...rest}
       className={clsx(
-        "flex h-[50px] min-w-[54px] shrink-0 flex-col items-center justify-center gap-1 rounded-[3px] border px-1.5 text-[11px] text-fg-2 outline-none",
+        "flex shrink-0 flex-col items-center justify-center gap-1 rounded-[3px] border text-[11px] text-fg-2 outline-none",
+        compact ? "h-[32px] min-w-[32px] px-1" : "h-[50px] min-w-[54px] px-1.5",
         active ? "border-accent/60 bg-select/60 text-fg" : "border-transparent hover:border-border-strong hover:bg-raised hover:text-fg",
         "disabled:opacity-40 disabled:hover:border-transparent disabled:hover:bg-transparent data-[state=open]:border-border-strong data-[state=open]:bg-raised",
         className,
       )}
     >
       {icon}
-      <span className="flex items-center gap-0.5 leading-none">
-        {label}
-        {dropdown && <ChevronDown size={9} className="text-muted" />}
-      </span>
+      {!compact && (
+        <span className="flex items-center gap-0.5 leading-none">
+          {label}
+          {dropdown && <ChevronDown size={9} className="text-muted" />}
+        </span>
+      )}
     </button>
   );
 });
 
-function ToolMenu({ icon, label, entries }: { icon: ReactNode; label: string; entries: Entry[] }) {
+function ToolMenu({ icon, label, entries, compact }: { icon: ReactNode; label: string; entries: Entry[]; compact?: boolean }) {
   return (
     <Menu.Root modal={false}>
       <Menu.Trigger asChild>
-        <ToolButton icon={icon} label={label} dropdown />
+        <ToolButton icon={icon} label={label} dropdown compact={compact} />
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Content align="start" sideOffset={2} className={menuContent}>
@@ -279,16 +314,21 @@ export function Toolbar() {
   const tab = useApp((s) => s.tabs.find((t) => t.id === s.activeTab));
   const panesInTab = tab ? paneIds(tab.layout).length : 0;
   const st = useApp.getState();
-  const I = (id: string) => <AppIcon id={id} size={24} strokeWidth={1.6} />;
-  const sep = <span className="mx-1 h-9 w-px shrink-0 self-center bg-border" />;
+  // Snapped or small windows: icons only, so every button stays reachable.
+  const compact = useWindowWidth() < COMPACT_WIDTH;
+  const size = compact ? 18 : 24;
+  const I = (id: string) => <AppIcon id={id} size={size} strokeWidth={1.6} />;
+  const sep = <span className={clsx("mx-1 w-px shrink-0 self-center bg-border", compact ? "h-6" : "h-9")} />;
 
   return (
-    <div className="scroll-thin flex h-[56px] shrink-0 items-center gap-0.5 overflow-x-auto border-b border-border bg-chrome px-1.5">
+    <CompactToolbar.Provider value={compact}>
+    <div className={clsx("scroll-thin flex shrink-0 items-center gap-0.5 overflow-x-auto border-b border-border bg-chrome px-1.5", compact ? "h-[38px]" : "h-[56px]")}>
       <ToolButton icon={I("session")} label="Session" title={`New session (${MOD}+Shift+N)`} onClick={commands.newSession} />
-      <ToolButton icon={I("servers")} label="Servers" active={view === "servers"} onClick={() => st.setView("servers")} />
+      <ToolButton icon={I("servers")} label="Servers" title="Servers management: share a folder over HTTP or TFTP" onClick={() => st.setManager("servers")} />
       <ToolButton icon={I("tools")} label="Tools" active={view === "tools"} onClick={() => st.setView("tools")} />
       <ToolButton icon={I("sessions")} label="Sessions" active={view === "sessions"} onClick={() => st.setView("sessions")} />
       <ToolMenu
+        compact={compact}
         icon={I("display")}
         label="View"
         entries={[
@@ -303,6 +343,7 @@ export function Toolbar() {
       />
       {sep}
       <ToolMenu
+        compact={compact}
         icon={I("split")}
         label="Split"
         entries={[
@@ -318,16 +359,21 @@ export function Toolbar() {
         disabled={panesInTab < 2}
         onClick={commands.toggleMultiExec}
       />
-      <ToolButton icon={I("tunnels")} label="Tunneling" active={view === "tunnels"} onClick={() => st.setView("tunnels")} />
+      <ToolButton icon={I("tunnels")} label="Tunneling" title="SSH tunnel manager" onClick={() => st.setManager("tunnels")} />
       <ToolButton icon={I("macros")} label="Macros" active={view === "macros"} onClick={() => st.setView("macros")} />
       <ToolButton icon={I("local")} label="Shells" onClick={() => st.setNewSession(true,"local")} />
       <ToolButton icon={I("linux")} label="Linux" active={view === "linux"} onClick={() => st.setView("linux")} />
       <ToolButton icon={I("containers")} label="Containers" active={view === "containers"} onClick={() => st.setView("containers")} />
+      <ToolButton icon={I("kubernetes")} label="Kubernetes" active={view === "kubernetes"} onClick={() => st.setView("kubernetes")} />
+      <ToolButton icon={I("devops")} label="DevOps" active={view === "devops"} onClick={() => st.setView("devops")} />
+      <ToolButton icon={I("devtools")} label="Dev tools" active={view === "devtools"} onClick={() => st.setView("devtools")} />
+      <ToolButton icon={I("plugins")} label="Plugins" active={view === "plugins"} onClick={() => st.setView("plugins")} />
       <ToolButton icon={I("remote")} label="Remote" active={view === "remote"} onClick={() => st.setView("remote")} />
       {sep}
       <ToolButton icon={I("settings")} label="Settings" onClick={commands.openSettings} />
       <ToolMenu
-        icon={<CircleHelp size={24} strokeWidth={1.6} color={PALETTE.blue} />}
+        compact={compact}
+        icon={<CircleHelp size={size} strokeWidth={1.6} color={PALETTE.blue} />}
         label="Help"
         entries={[
           { label: "Keyboard shortcuts", icon: <Keyboard size={13} />, run: () => st.setHelpDialog("shortcuts") },
@@ -335,9 +381,10 @@ export function Toolbar() {
         ]}
       />
       <div className="min-w-2 flex-1" />
-      <ToolButton icon={<X size={25} strokeWidth={3} color={PALETTE.blue} />} label="X11" title="SSH with X11 forwarding to a local X server" onClick={() => st.setNewSession(true,"x11")} />
-      <ToolButton icon={<Power size={24} strokeWidth={1.6} color={PALETTE.red} />} label="Exit" onClick={commands.exit} />
+      <ToolButton icon={<X size={compact ? 19 : 25} strokeWidth={3} color={PALETTE.blue} />} label="X11" title="SSH with X11 forwarding to a local X server" onClick={() => st.setNewSession(true,"x11")} />
+      <ToolButton icon={<Power size={size} strokeWidth={1.6} color={PALETTE.red} />} label="Exit" onClick={commands.exit} />
     </div>
+    </CompactToolbar.Provider>
   );
 }
 
@@ -401,10 +448,13 @@ export function MetricsPoller() {
             const p = paneId ? useApp.getState().panes[paneId] : null;
             if (p && m.os && p.os !== m.os) useApp.getState().updatePane(p.id, { os: m.os });
           }
-        } else if (kind === "local" || kind === "wsl" || !kind) {
+        } else {
+          // Everything that is not a connected SSH session runs on this
+          // computer (local shells, WSL, containers, X11/telnet/serial
+          // clients), so show this computer rather than waiting forever.
           const m = await api.localMetrics();
           if (!stop) setMetrics({ kind: "local", m });
-        } else if (!stop) setMetrics(null);
+        }
         if (!stop) setError(null);
       } catch (e) {
         if (!stop) setError(String((e as { message?: string }).message ?? e));
@@ -470,9 +520,9 @@ export function describeMetrics(metrics: Metrics) {
 // Status bar
 // ---------------------------------------------------------------------------
 
-function Stat({ icon, color, children, title }: { icon: LucideIcon; color: string; children: ReactNode; title?: string }) {
+function Stat({ icon, color, children, title, className }: { icon: LucideIcon; color: string; children: ReactNode; title?: string; className?: string }) {
   return (
-    <span className="flex h-full items-center gap-1 whitespace-nowrap border-l border-border px-2" title={title}>
+    <span className={clsx("flex h-full items-center gap-1 whitespace-nowrap border-l border-border px-2", className)} title={title}>
       <Glyph icon={icon} color={color} size={12} />
       {children}
     </span>
@@ -528,19 +578,19 @@ export function StatusBar() {
         <span className="max-w-[280px] truncate">{label}{pane ? ` — ${pane.title}` : ""}</span>
       </span>
       {d.os && (
-        <span className="flex min-w-0 max-w-[220px] items-center gap-1.5 border-l border-border px-2">
+        <span className="flex min-w-0 max-w-[220px] items-center gap-1.5 border-l border-border px-2 max-[1100px]:hidden">
           <DistroBadge id={paneDistro(pane) ?? distroFromOs(d.os)} size={12} />
           <span className="truncate">{d.os}</span>
         </span>
       )}
       <Stat icon={Cpu} color={PALETTE.blue} title={`${scope} CPU usage`}>{pct(d.cpu)}</Stat>
       <Stat icon={MemoryStick} color={PALETTE.green} title={`${scope} memory used / total`}>{d.memText}</Stat>
-      <Stat icon={HardDrive} color={PALETTE.yellow} title={`${scope} disk used / total`}>{d.diskText}</Stat>
+      <Stat icon={HardDrive} color={PALETTE.yellow} title={`${scope} disk used / total`} className="max-[800px]:hidden">{d.diskText}</Stat>
       {d.gpus.length > 0 && <Stat icon={Gauge} color={PALETTE.violet} title="GPU utilization">{d.gpus.map((g) => pct(g.util)).join(" · ")}</Stat>}
-      <Stat icon={ArrowUp} color={PALETTE.orange} title="Upload">{d.up}</Stat>
-      <Stat icon={ArrowDown} color={PALETTE.teal} title="Download">{d.down}</Stat>
+      <Stat icon={ArrowUp} color={PALETTE.orange} title="Upload" className="max-[700px]:hidden">{d.up}</Stat>
+      <Stat icon={ArrowDown} color={PALETTE.teal} title="Download" className="max-[700px]:hidden">{d.down}</Stat>
       {d.rtt && <Stat icon={Network} color={PALETTE.sky} title="SSH round-trip time">{d.rtt}</Stat>}
-      {d.uptime && <Stat icon={Clock} color={PALETTE.slate} title="Uptime">{d.uptime}</Stat>}
+      {d.uptime && <Stat icon={Clock} color={PALETTE.slate} title="Uptime" className="max-[1000px]:hidden">{d.uptime}</Stat>}
       <div className="flex-1 border-l border-border" />
       <Notifications />
     </footer>
@@ -593,7 +643,6 @@ const SHORTCUTS: [string, string][] = [
 export function HelpDialogs() {
   const d = useApp((s) => s.helpDialog);
   const close = () => useApp.getState().setHelpDialog(null);
-  const info = useAppInfo();
   if (d === "shortcuts") {
     return (
       <Modal open onOpenChange={(o) => !o && close()} title="Keyboard shortcuts" icon={<Keyboard size={14} className="text-info" />} width={440} footer={<Button variant="primary" onClick={close}>OK</Button>}>
@@ -607,25 +656,6 @@ export function HelpDialogs() {
             ))}
           </tbody>
         </table>
-      </Modal>
-    );
-  }
-  if (d === "about") {
-    return (
-      <Modal open onOpenChange={(o) => !o && close()} title="About Qubit" width={420} footer={<Button variant="primary" onClick={close}>OK</Button>}>
-        <div className="flex items-start gap-4">
-          <img src="/logo.png" alt="" className="h-14 w-14" />
-          <div className="min-w-0 text-[12px]">
-            <div className="text-[15px] font-semibold">Qubit</div>
-            <div className="text-muted">Terminal, SSH and network toolbox</div>
-            <dl className="mt-3 grid grid-cols-[90px_1fr] gap-y-1">
-              <dt className="text-muted">Version</dt><dd>{info?.version ?? "—"}</dd>
-              <dt className="text-muted">Platform</dt><dd>{info ? `${info.platform} ${info.arch}` : "—"}</dd>
-              <dt className="text-muted">Data folder</dt><dd className="truncate font-mono text-[11px]" title={info?.dataDir}>{info?.dataDir ?? "—"}</dd>
-              <dt className="text-muted">License</dt><dd>Apache-2.0</dd>
-            </dl>
-          </div>
-        </div>
       </Modal>
     );
   }

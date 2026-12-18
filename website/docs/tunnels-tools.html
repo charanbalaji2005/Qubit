@@ -27,6 +27,7 @@
 <a href="docker.html">Docker <span class="soon">Soon</span></a>
 <a href="kubernetes.html">Kubernetes <span class="soon">Soon</span></a>
 <a href="devops.html">CI/CD and toolchain <span class="soon">Soon</span></a>
+<a href="devtools.html">Developer tools and XML <span class="soon">Soon</span></a>
 <a href="plugins.html">Plugins <span class="soon">Soon</span></a>
 <a href="plugin-api.html">Plugin API reference <span class="soon">Soon</span></a>
 <a href="shortcuts.html">Shortcuts and settings</a>
@@ -47,6 +48,26 @@
 <p>Run an X server (VcXsrv, X410 or Xming on Windows; XQuartz on macOS), then choose <b>X11</b> on the toolbar. Graphical programs started in that session open on your desktop. The banner shows whether an X server is listening.</p>
 <h2 id="network">Network tools</h2>
 <ul><li><b>Connection doctor:</b> checks DNS, TCP, the SSH banner and host key, step by step, with timings.</li><li><b>Ping</b> (TCP), <b>DNS lookup</b> and reverse lookup, <b>subnet calculator</b>, <b>network interfaces</b>.</li><li><b>Port scan</b>, only for hosts you are allowed to test. Qubit asks you to confirm.</li></ul>
+<h2 id="network-studio">Network Studio</h2>
+<div class="note upcoming"><b>Coming in the next release.</b> The tabs below are not in Qubit v0.2.0, the current download.</div>
+<p>Open <b>Tools → Network</b>, or press <kbd>Ctrl</kbd>+<kbd>K</kbd> and type <i>network</i> to jump straight to a tab. None of these tools needs administrator rights.</p>
+<h3 id="http-tls">HTTP(S) and TLS certificate check</h3>
+<ul>
+<li><b>HTTP request:</b> sends a <code>HEAD</code> or <code>GET</code> and shows the status, response headers and the address that answered. It follows redirects (up to 10), one hop at a time. Each hop has a timing bar for DNS, connect, TLS handshake and time to first byte.</li>
+<li><b>TLS certificate only:</b> connects to any TLS port (<code>mail.example.com:993</code>, for example) and shows the TLS version, cipher suite and every certificate in the chain. For each certificate you see the subject, issuer, validity dates, days left, names (SANs), key type and size, signature algorithm, serial number and SHA-256 fingerprint.</li>
+<li><b>Trust:</b> the chain is checked against the Mozilla root store for the host name you entered. Expired, not-yet-valid, wrong-name, self-signed or unknown-issuer certificates are marked <b>Not trusted</b> with the reason, and the certificate details are still shown. Handshake signatures are always verified. Probes never send cookies or credentials.</li>
+</ul>
+<h3 id="traceroute">Traceroute</h3>
+<p>Runs the system's <code>tracert</code> (Windows) or <code>traceroute</code> (falling back to <code>tracepath</code>) and shows each hop's address and round-trip times as they arrive, with the raw output underneath. <b>Stop</b> ends it at any time. On Linux without <code>traceroute</code>, install it with your package manager (for example <code>sudo apt install traceroute</code>).</p>
+<h3 id="sockets">Ports and connections</h3>
+<p>Lists every TCP and UDP socket from the operating system's socket table: local and remote address, TCP state, and the owning process and PID. Filter by any mix of port, address, state or process name, or show listening sockets only. Without administrator rights, processes owned by other users may show only a PID.</p>
+<h3 id="rdap">WHOIS / RDAP</h3>
+<p>Looks up a domain, an IP address or an AS number (<code>example.com</code>, <code>8.8.8.8</code>, <code>AS15169</code>) over RDAP, the structured successor to WHOIS. Qubit finds the authoritative registry through IANA's bootstrap files and asks it directly, with no third-party lookup service in between. You see the registrar and other contacts, registration and expiry dates, status, name servers, or the address range and country, plus the full response. Internationalised domain names are converted to their ASCII form.</p>
+<h3 id="wol">Wake-on-LAN and public IP</h3>
+<ul>
+<li><b>Wake-on-LAN:</b> sends a magic packet for a MAC address (any common format) to the broadcast address, or to a subnet broadcast such as <code>192.168.1.255</code>, on port 9 or a port you choose.</li>
+<li><b>Public IP:</b> shows your address as the internet sees it. It asks <code>api.ipify.org</code> only when you click the button.</li>
+</ul>
 <h2 id="servers">File servers</h2>
 <p><b>Servers</b> on the toolbar shares a folder over HTTP or TFTP for quick transfers to devices on your network. Servers listen on localhost unless you allow network access.</p>
 

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{NAME}}</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1 id="title">{{NAME}}</h1>
+    <p>Edit <code>index.html</code>, <code>main.js</code> and <code>style.css</code> in this plugin's folder, then press Reload.</p>
+
+    <h2>Terminal</h2>
+    <div class="row">
+      <button id="hello" class="primary">Type a greeting</button>
+      <span id="active" class="muted"></span>
+    </div>
+
+    <h2>Notifications</h2>
+    <div class="row"><button id="notify">Show a notification</button></div>
+
+    <h2>Storage</h2>
+    <div class="card row">
+      <span class="stat" id="count">0</span>
+      <span class="muted">clicks, kept between restarts</span>
+      <button id="inc">Add one</button>
+      <button id="reset">Reset</button>
+    </div>
+  </main>
+  <script src="qubit-sdk.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>

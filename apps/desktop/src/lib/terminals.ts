@@ -205,6 +205,36 @@ function markActivity(paneId: string) {
 }
 
 let appVersion: Promise<string | null> | null = null;
+let windowsBuild: Promise<number | undefined> | null = null;
+
+const isWindows = typeof navigator !== "undefined" && /Windows/i.test(navigator.userAgent);
+const STREAM_PROTOCOLS = ["serial", "telnet", "rlogin", "raw"];
+
+/** Sessions the backend runs in a Windows pseudo console (ConPTY). */
+export function usesConpty(spec: OpenSpec, windows = isWindows): boolean {
+  if (!windows || spec.type === "ssh") return false;
+  return !(spec.type === "client" && STREAM_PROTOCOLS.includes(spec.protocol));
+}
+
+/** Windows build number from the kernel field ("26100", or "10.0.26100"). */
+export function parseWindowsBuild(kernel: string | null | undefined): number | undefined {
+  const runs = kernel?.match(/\d{4,}/g);
+  const n = runs ? Number(runs[runs.length - 1]) : NaN;
+  return Number.isFinite(n) ? n : undefined;
+}
+
+/**
+ * Tell xterm the pane is fed by ConPTY. ConPTY keeps its screen anchored to
+ * the top when the pane grows and repaints after a resize; without this hint
+ * xterm pulls scrollback into view on every resize (splits, closing a split,
+ * resizing the window) and the prompt lands on the wrong rows.
+ */
+async function applyPtyHints(e: Entry, spec: OpenSpec) {
+  if (!usesConpty(spec)) return;
+  windowsBuild ??= api.systemSummary().then((s) => parseWindowsBuild(s.kernel), () => undefined);
+  const buildNumber = await windowsBuild;
+  e.term.options.windowsPty = buildNumber ? { backend: "conpty", buildNumber } : { backend: "conpty" };
+}
 
 /**
  * Welcome box for local and WSL sessions. Every value is read from the system
@@ -243,6 +273,7 @@ export async function openSession(paneId: string) {
   fitPane(paneId);
   const cols = e.term.cols || 120;
   const rows = e.term.rows || 32;
+  await applyPtyHints(e, pane.spec);
   if (attempt > 0) e.term.write("\r\n");
   const bannered = pane.spec.type === "local" || (pane.spec.type === "wsl" && !pane.spec.install);
   if (attempt === 0 && bannered && s.settings.banner) {

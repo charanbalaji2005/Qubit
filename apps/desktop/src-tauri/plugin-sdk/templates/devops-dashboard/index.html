@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{NAME}}</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <div class="row">
+      <h1>{{NAME}}</h1>
+      <button id="refresh">Refresh</button>
+      <span id="status" class="muted"></span>
+    </div>
+
+    <h2>Docker containers</h2>
+    <table>
+      <thead><tr><th>Name</th><th>Image</th><th>State</th><th></th></tr></thead>
+      <tbody id="containers"></tbody>
+    </table>
+
+    <h2>Kubernetes pods</h2>
+    <div class="row">
+      <select id="context"></select>
+      <input id="namespace" placeholder="All namespaces">
+      <button id="load-pods">Load pods</button>
+    </div>
+    <table>
+      <thead><tr><th>Namespace</th><th>Pod</th><th>Status</th><th>Age</th></tr></thead>
+      <tbody id="pods"></tbody>
+    </table>
+  </main>
+  <script src="qubit-sdk.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>

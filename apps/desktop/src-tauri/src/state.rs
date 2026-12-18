@@ -38,6 +38,8 @@ pub struct AppState {
     pub transfers: Mutex<HashMap<String, CancellationToken>>,
     pub prompts: Mutex<HashMap<String, oneshot::Sender<Option<Vec<String>>>>>,
     pub local_monitor: Mutex<LocalMonitor>,
+    pub telemetry: crate::telemetry::Telemetry,
+    pub servers: Mutex<HashMap<&'static str, crate::servers::RunningServer>>,
 }
 
 /// Lock a std mutex, recovering from poisoning (a panicked holder must not
@@ -66,6 +68,8 @@ impl AppState {
             transfers: Mutex::new(HashMap::new()),
             prompts: Mutex::new(HashMap::new()),
             local_monitor: Mutex::new(LocalMonitor::new()),
+            telemetry: Default::default(),
+            servers: Mutex::new(HashMap::new()),
         })
     }
 

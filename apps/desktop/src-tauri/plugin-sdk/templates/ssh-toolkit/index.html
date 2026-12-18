@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{NAME}}</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>{{NAME}}</h1>
+    <p>Runs read-only checks on the SSH session in the active tab, over a separate channel, without typing into it.</p>
+    <div class="row">
+      <button id="run" class="primary">Run checks</button>
+      <button id="copy">Copy report</button>
+      <span id="status" class="muted"></span>
+    </div>
+    <div id="results"></div>
+  </main>
+  <script src="qubit-sdk.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>

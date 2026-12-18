@@ -6,3 +6,8 @@ dist/
 apps/desktop/src-tauri/gen/
 coverage/
 *.tsbuildinfo
+
+# Usage statistics database URL (built into the app; keep out of git)
+apps/desktop/src-tauri/telemetry.local
+.env
+.env.*

@@ -7,6 +7,7 @@
 pub mod catalog;
 pub mod clients;
 mod detect;
+pub mod devops;
 pub mod linux_env;
 mod monitor;
 pub mod remote_desktop;

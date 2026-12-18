@@ -1,0 +1,16 @@
+{
+  "id": "{{ID}}",
+  "name": "{{NAME}}",
+  "version": "0.1.0",
+  "description": "Ready-made commands for the active terminal.",
+  "author": "",
+  "apiVersion": 1,
+  "permissions": ["terminal.send"],
+  "commands": [
+    { "id": "disk-usage", "title": "Disk usage", "send": "df -h\r" },
+    { "id": "top-memory", "title": "Top memory processes", "send": "ps aux --sort=-%mem | head -n 15\r" },
+    { "id": "listening-ports", "title": "Listening ports", "send": "ss -tulpn\r" },
+    { "id": "git-status", "title": "Git status", "send": "git status -sb\r" },
+    { "id": "docker-ps", "title": "Docker containers", "send": "docker ps --format 'table {{.Names}}\\t{{.Status}}\\t{{.Ports}}'\r" }
+  ]
+}

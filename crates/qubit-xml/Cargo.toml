@@ -1,0 +1,11 @@
+[package]
+name = "qubit-xml"
+description = "Fast, strict XML engine: well-formedness checks with exact positions, lossless formatting and minifying, XPath-style queries and XML to JSON"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+roxmltree = "0.21"
+serde.workspace = true
+serde_json.workspace = true

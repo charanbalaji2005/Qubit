@@ -27,6 +27,7 @@
 <a href="docker.html">Docker <span class="soon">Soon</span></a>
 <a href="kubernetes.html">Kubernetes <span class="soon">Soon</span></a>
 <a href="devops.html">CI/CD and toolchain <span class="soon">Soon</span></a>
+<a href="devtools.html">Developer tools and XML <span class="soon">Soon</span></a>
 <a href="plugins.html">Plugins <span class="soon">Soon</span></a>
 <a href="plugin-api.html" class="active" aria-current="page">Plugin API reference <span class="soon">Soon</span></a>
 <a href="shortcuts.html">Shortcuts and settings</a>
@@ -67,6 +68,17 @@
 <tr><td><code>kubeContexts()</code></td><td><code>{ current, contexts: [{ name, cluster, namespace, server }] }</code></td></tr>
 <tr><td><code>pods(context, namespace?)</code></td><td><code>[{ name, namespace, status, tone, ready, restarts, age, containers }]</code>. Leave out the namespace for all namespaces.</td></tr></table>
 <p>Permission: <code>devops.read</code>.</p>
+<h2 id="xml">qubit.xml</h2>
+<p>Qubit's native XML engine (see <a href="devtools.html#xml">XML studio</a>). No permission needed. Each call takes up to 8 MB of text, and a plugin can make 20 calls per 10 seconds. A problem in the document does not reject the promise: it comes back as <code>error: { severity, line, column, message, snippet }</code>.</p>
+<table><tr><th>Method</th><th>Returns</th></tr>
+<tr><td><code>check(text)</code></td><td><code>{ ok, diagnostics: [...], stats: { root, elements, attributes, maxDepth, namespaces, parseMicros, ... } }</code></td></tr>
+<tr><td><code>format(text, options?)</code></td><td><code>{ output, error, micros }</code>. <code>options</code>: <code>indent</code> (spaces or tabs, up to 16; <code>null</code> minifies), <code>collapseEmpty</code>, <code>keepComments</code> (default true), <code>wrapWidth</code>.</td></tr>
+<tr><td><code>minify(text, keepComments?)</code></td><td><code>{ output, error, micros }</code></td></tr>
+<tr><td><code>toJson(text)</code></td><td><code>{ output, error, micros }</code>, where <code>output</code> is JSON text.</td></tr>
+<tr><td><code>query(text, expr)</code></td><td><code>{ result: { total, truncated, matches: [{ kind, name, path, line, column, value, xml }] }, error }</code>. A mistake in the query has <code>line: 0</code>.</td></tr></table>
+<pre><code>const r = await qubit.xml.format(text, { indent: "\t" });
+if (r.error) console.log(`${r.error.line}:${r.error.column} ${r.error.message}`);
+else console.log(r.output);</code></pre>
 <h2 id="events">Events</h2>
 <table><tr><th>Method</th><th>Called when</th></tr>
 <tr><td><code>onCommand(id, handler)</code></td><td>The user runs a manifest command that has no <code>send</code>.</td></tr>

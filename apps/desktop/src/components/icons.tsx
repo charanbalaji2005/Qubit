@@ -3,8 +3,8 @@
 // and status dots.
 import clsx from "clsx";
 import {
-  Box, Cloud, Columns2, FolderOpen, Gauge, House, Layers, Monitor, MonitorPlay, MonitorSmartphone, Network, Package, Radio,
-  ScrollText, Server, Settings, SquareTerminal, Star, Terminal, Waypoints, Wrench, Zap, type LucideIcon,
+  Box, Braces, Cloud, Columns2, FolderOpen, Gauge, GitBranch, House, Layers, Monitor, MonitorPlay, MonitorSmartphone, Network, Package, Radio,
+  Puzzle, ScrollText, Server, Settings, Ship, SquareTerminal, Star, Terminal, Waypoints, Wrench, Zap, type LucideIcon,
 } from "lucide-react";
 
 export const PALETTE = {
@@ -45,6 +45,10 @@ export const ICONS: Record<string, { icon: LucideIcon; color: string }> = {
   multiexec: { icon: Radio, color: PALETTE.red },
   monitor: { icon: Gauge, color: PALETTE.green },
   display: { icon: Monitor, color: PALETTE.sky },
+  kubernetes: { icon: Ship, color: PALETTE.sky },
+  devops: { icon: GitBranch, color: PALETTE.green },
+  plugins: { icon: Puzzle, color: PALETTE.violet },
+  devtools: { icon: Braces, color: PALETTE.yellow },
 };
 
 /** A coloured glyph for a named concept (see ICONS). */

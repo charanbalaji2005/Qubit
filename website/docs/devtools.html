@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Developer tools and XML studio · Qubit docs</title>
+<meta name="description" content="Validate, format, minify, query and convert XML with a native engine, plus JSON, Base64, URL, hash, JWT and timestamp tools.">
+<link rel="icon" type="image/png" href="../assets/favicon.png">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" width="26" height="26"> Qubit <span class="tag">Docs</span></a>
+    <input id="search" type="search" placeholder="Filter pages" aria-label="Filter documentation pages">
+    <a class="gh" href="https://github.com/charanbalaji2005/Qubit" rel="noopener">GitHub</a>
+    <button class="menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="side">Menu</button>
+  </div>
+</header>
+<div class="layout">
+<nav class="side" id="side" aria-label="Documentation">
+<a href="index.html">Overview</a>
+<a href="getting-started.html">Getting started</a>
+<a href="terminals.html">Terminals, SSH and SFTP</a>
+<a href="tunnels-tools.html">Tunnels and tools</a>
+<a href="docker.html">Docker <span class="soon">Soon</span></a>
+<a href="kubernetes.html">Kubernetes <span class="soon">Soon</span></a>
+<a href="devops.html">CI/CD and toolchain <span class="soon">Soon</span></a>
+<a href="devtools.html" class="active" aria-current="page">Developer tools and XML <span class="soon">Soon</span></a>
+<a href="plugins.html">Plugins <span class="soon">Soon</span></a>
+<a href="plugin-api.html">Plugin API reference <span class="soon">Soon</span></a>
+<a href="shortcuts.html">Shortcuts and settings</a>
+</nav>
+<main id="content">
+<article>
+<h1>Developer tools and XML studio</h1>
+<p class="lead">Validate, format, minify, query and convert XML with a native engine, plus JSON, encoders, hashes, JWT and timestamps. Everything runs on your computer.</p>
+<div class="note upcoming"><b>Coming in the next release.</b> This page describes a feature that is not in Qubit v0.2.0, the current download. It will be in the next release.</div>
+
+<h2 id="open">Opening the tools</h2>
+<p>Click <b>Dev tools</b> on the toolbar, choose <b>View → Developer tools</b>, or press <kbd>Ctrl</kbd>+<kbd>K</kbd> and type <i>developer</i>.</p>
+
+<h2 id="xml">XML studio</h2>
+<p>The XML studio runs on <code>qubit-xml</code>, a Rust engine inside the app. Your document is never uploaded anywhere. It checks the document as you type. Files up to 64 MB open with <b>Open file</b>, and documents over 2 MB are checked when you press <b>Validate</b>.</p>
+<h3 id="validate">Validation</h3>
+<ul>
+<li><b>Strict well-formedness.</b> Mismatched or unclosed tags, duplicate attributes, undeclared entities, unbound namespace prefixes and multiple root elements are all errors. The parser stops at the first one, as the XML specification requires.</li>
+<li><b>Exact positions.</b> Each error shows its line and column and the source line with a caret under the column. Click it to jump to that spot in the input.</li>
+<li><b>Warnings.</b> Duplicate <code>id</code> or <code>xml:id</code> values are flagged, with the position of the first use. So is an <code>encoding</code> declaration that is not UTF-8.</li>
+<li><b>Statistics.</b> Root element, element, attribute, text and comment counts, nesting depth, namespaces and parse time.</li>
+<li><b>Safe DTDs.</b> Internal DTD subsets and entities are supported, with limits that stop entity-expansion ("billion laughs") attacks. External entities are never fetched.</li>
+</ul>
+<h3 id="format">Format and minify</h3>
+<p>The formatter is <b>lossless</b>. It works on the original text, not on a re-serialised tree. Only the whitespace between tags changes:</p>
+<ul>
+<li>Text, entity and character references (<code>&amp;amp;</code>, <code>&amp;#169;</code>), CDATA sections and attribute quote styles stay exactly as written.</li>
+<li>Elements that contain only text stay on one line, with their text unchanged.</li>
+<li>Mixed content (text and elements together, such as <code>&lt;p&gt;Hello &lt;b&gt;world&lt;/b&gt;&lt;/p&gt;</code>) and anything under <code>xml:space="preserve"</code> is copied verbatim, because whitespace there is data.</li>
+<li>Options: 2 spaces, 4 spaces or tabs; write empty elements as <code>&lt;a/&gt;</code>; keep or drop comments; put each attribute on its own line when a tag passes 100 columns.</li>
+<li>Formatting twice gives the same result. A test checks that formatted and minified output parse to the same elements, attributes and text as the input.</li>
+</ul>
+<p><b>Minify</b> removes layout whitespace and comments and writes empty elements as <code>&lt;a/&gt;</code>, following the same rules for text.</p>
+<h3 id="xpath">XPath queries</h3>
+<p>Type a path and press <b>Run</b>. Each match shows its line and column, type, a path that selects exactly that node (such as <code>/catalog[1]/book[2]/@id</code>) and its value. Click a match to jump to it. Up to 5,000 matches are listed, and the total is always shown.</p>
+<table><tr><th>Syntax</th><th>Example</th></tr>
+<tr><td>Paths, <code>//</code>, <code>*</code>, <code>.</code>, <code>..</code></td><td><code>/catalog/book/title</code>, <code>//title</code>, <code>//book/*</code></td></tr>
+<tr><td>Attributes</td><td><code>//@id</code>, <code>//book/@*</code></td></tr>
+<tr><td>Node tests</td><td><code>text()</code>, <code>node()</code>, <code>comment()</code>, <code>processing-instruction()</code></td></tr>
+<tr><td>Positions</td><td><code>//book[2]</code>, <code>//book[last()]</code></td></tr>
+<tr><td>Comparisons</td><td><code>//book[@lang='en']</code>, <code>//book[price &gt; 20]</code>, <code>//book[title != 'X']</code></td></tr>
+<tr><td>Functions</td><td><code>contains()</code>, <code>starts-with()</code>, <code>ends-with()</code>, <code>not()</code>, <code>count()</code></td></tr>
+<tr><td>Logic and unions</td><td><code>//book[@id and price &lt; 50]</code>, <code>//title | //price</code></td></tr>
+<tr><td>Namespaces</td><td><code>//x:item</code> uses the prefixes declared in the document. An unprefixed name matches that local name in any namespace, so default-namespace documents work without setup.</td></tr></table>
+<h3 id="json">XML to JSON</h3>
+<p>Elements keep their document order. Attributes become <code>"@name"</code>, repeated children become arrays, text-only elements become strings, text next to attributes or children goes in <code>"#text"</code>, and empty elements become <code>null</code>.</p>
+<h3 id="speed">Speed</h3>
+<p>The engine reads the document once and validates and formats in linear time, without recursion, so deeply nested files cannot crash it. On a 15 MB test file with 1.6 million tokens, a release build checks it in about 0.37 s and formats it in about 0.52 s on a typical laptop. Your times depend on your hardware.</p>
+
+<h2 id="json-tool">JSON</h2>
+<p>Format with 2 or 4 spaces or tabs, minify, and optionally sort keys. Syntax errors show the exact line and column.</p>
+<h2 id="encode">Encode and decode</h2>
+<p>Base64, URL-safe Base64, URL percent-encoding and hex. All of them use UTF-8, so non-ASCII text survives the round trip. When decoded bytes are not valid UTF-8 text, the tool says so instead of showing garbled characters.</p>
+<h2 id="hash">Hashes and UUIDs</h2>
+<p>SHA-1, SHA-256, SHA-384 and SHA-512 of any text, computed with the platform's Web Crypto. MD5 is left out on purpose, because it is no longer safe for integrity checks. Generate version 4 UUIDs from a cryptographic random source.</p>
+<h2 id="jwt">JWT decoder</h2>
+<p>Shows a token's header and payload, and its issued, not-before and expiry times. An expired token is marked <b>EXPIRED</b>. The signature is <b>not verified</b> (only the issuer's key can do that), and the tool says so on every token.</p>
+<h2 id="time">Timestamps</h2>
+<p>Converts Unix seconds, Unix milliseconds (any number with 12 or more digits) or a date string to seconds, milliseconds, ISO 8601, local time and the RFC 7231 format.</p>
+<h2 id="plugins">From plugins</h2>
+<p>Plugins can use the same XML engine through <a href="plugin-api.html#xml"><code>qubit.xml</code></a>. No permission is needed. The <b>XML tools</b> plugin template is a working example.</p>
+
+<nav class="pager" aria-label="Pages"><a class="pn" href="devops.html"><span>Previous</span>CI/CD and toolchain</a><a class="pn next" href="plugins.html"><span>Next</span>Plugins</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><div id="toc"></div></aside>
+</div>
+<script src="docs.js"></script>
+</body>
+</html>

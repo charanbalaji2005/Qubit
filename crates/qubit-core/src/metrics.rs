@@ -11,7 +11,8 @@ pub const COLLECT_SCRIPT: &str = "LC_ALL=C; export LC_ALL; \
 echo @@loadavg; cat /proc/loadavg 2>/dev/null; \
 echo @@stat; head -n1 /proc/stat 2>/dev/null; \
 echo @@mem; cat /proc/meminfo 2>/dev/null; \
-echo @@df; df -Pk / 2>/dev/null | tail -n1; \
+echo @@df; (df -Pk / 2>/dev/null || df -k / 2>/dev/null) | tail -n +2; \
+echo @@statfs; stat -f -c \"%S %b %f\" / 2>/dev/null; \
 echo @@net; cat /proc/net/dev 2>/dev/null; \
 echo @@uptime; cat /proc/uptime 2>/dev/null; \
 echo @@nproc; (nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null); \
@@ -143,11 +144,34 @@ pub fn parse_sample(text: &str) -> Sample {
                 }
             }
             "df" => {
+                // Wrapped (non -P) output splits one row over two lines, and a
+                // device name may contain spaces: read the three numbers that
+                // precede the "NN%" capacity column instead of fixed columns.
+                let joined = lines.join(" ");
+                let v: Vec<&str> = joined.split_whitespace().collect();
+                if let Some(p) = v
+                    .iter()
+                    .position(|f| f.ends_with('%') && f[..f.len() - 1].parse::<u32>().is_ok())
+                    .filter(|p| *p >= 3)
+                {
+                    if let (Some(t), Some(u)) = (num::<u64>(v[p - 3]), num::<u64>(v[p - 2])) {
+                        if t > 0 {
+                            s.disk_total_kb = Some(t);
+                            s.disk_used_kb = Some(u);
+                        }
+                    }
+                }
+            }
+            "statfs" if s.disk_total_kb.is_none() => {
+                // Fallback when df is missing or cannot read the mount table
+                // (common in containers and some VPS images).
                 if let Some(l) = lines.first() {
-                    let v: Vec<&str> = l.split_whitespace().collect();
-                    if v.len() >= 4 {
-                        s.disk_total_kb = num(v[1]);
-                        s.disk_used_kb = num(v[2]);
+                    let v: Vec<u64> = l.split_whitespace().filter_map(num).collect();
+                    if let [bsize, blocks, free, ..] = v[..] {
+                        if blocks > 0 {
+                            s.disk_total_kb = Some(blocks * bsize / 1024);
+                            s.disk_used_kb = Some(blocks.saturating_sub(free) * bsize / 1024);
+                        }
                     }
                 }
             }
@@ -329,6 +353,20 @@ NVIDIA A10, 37, 1024, 23028, 41
         assert_eq!(m.os.as_deref(), Some("FreeBSD"));
         assert_eq!(m.mem_total_kb, None);
         assert!(m.gpus.is_empty());
+    }
+
+    #[test]
+    fn disk_from_wrapped_df_or_statfs() {
+        let wrapped =
+            "@@df\n/dev/mapper/very-long-volume-name\n  41152736 12345678 26693132  32% /\n@@end\n";
+        let m = derive(None, &parse_sample(wrapped), 0.0);
+        assert_eq!(m.disk_total_kb, Some(41_152_736));
+        assert_eq!(m.disk_used_kb, Some(12_345_678));
+
+        let statfs = "@@df\n@@statfs\n4096 1000000 250000\n@@end\n";
+        let m = derive(None, &parse_sample(statfs), 0.0);
+        assert_eq!(m.disk_total_kb, Some(4_000_000));
+        assert_eq!(m.disk_used_kb, Some(3_000_000));
     }
 
     #[test]

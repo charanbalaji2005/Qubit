@@ -3,13 +3,20 @@
 #![allow(clippy::too_many_arguments)]
 
 mod data;
+mod devops;
 mod error;
 mod files;
 mod ftp;
+mod localfs;
+mod netstudio;
+mod plugins;
+mod servers;
 mod state;
 mod stream;
+mod telemetry;
 mod term;
 mod tools;
+mod xml;
 
 use tauri::Manager;
 
@@ -53,6 +60,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .register_uri_scheme_protocol(plugins::SCHEME, plugins::protocol)
         .setup(|app| {
             // QUBIT_DATA_DIR keeps sessions, settings and known hosts in a
             // chosen folder (portable installs, separate test profiles).
@@ -63,6 +71,7 @@ pub fn run() {
             let state = state::AppState::new(dir)
                 .map_err(|e| -> Box<dyn std::error::Error> { e.into() })?;
             app.manage(state);
+            telemetry::start(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -135,7 +144,83 @@ pub fn run() {
             tools::container_action,
             tools::system_summary,
             tools::remote_desktop_launch,
+            servers::servers_list,
+            servers::server_start,
+            servers::server_stop,
+            telemetry::telemetry_status,
+            telemetry::telemetry_set_consent,
+            telemetry::telemetry_track,
+            devops::docker_images,
+            devops::docker_image_pull,
+            devops::docker_image_remove,
+            devops::docker_stats,
+            devops::docker_logs,
+            devops::docker_inspect,
+            devops::docker_container_remove,
+            devops::docker_volumes,
+            devops::docker_compose_ls,
+            devops::docker_compose_action,
+            devops::kube_config,
+            devops::kube_list,
+            devops::kube_describe,
+            devops::kube_yaml,
+            devops::kube_logs,
+            devops::kube_scale,
+            devops::kube_restart,
+            devops::kube_delete,
+            devops::kube_apply,
+            devops::term_open_kube,
+            devops::kube_port_forward_start,
+            devops::kube_port_forwards,
+            devops::kube_port_forward_stop,
+            devops::devops_tools,
+            devops::github_runs,
+            devops::github_jobs,
+            devops::github_rerun,
+            devops::github_token_set,
+            devops::github_token_status,
+            plugins::plugins_list,
+            plugins::plugins_set_enabled,
+            plugins::plugins_templates,
+            plugins::plugins_create,
+            plugins::plugins_install,
+            plugins::plugins_remove,
+            plugins::plugins_reveal,
+            plugins::plugin_storage_get,
+            plugins::plugin_storage_set,
+            localfs::local_fs_list,
+            localfs::local_fs_drives,
+            localfs::local_fs_home,
+            localfs::local_fs_mkdir,
+            localfs::local_fs_rename,
+            localfs::local_fs_remove,
+            localfs::local_fs_read_text,
+            localfs::local_fs_write_text,
+            localfs::local_fs_copy,
+            xml::xml_check,
+            xml::xml_format,
+            xml::xml_minify,
+            xml::xml_to_json,
+            xml::xml_query,
+            xml::xml_open,
+            xml::xml_save,
+            netstudio::net_tls,
+            netstudio::net_http,
+            netstudio::net_rdap,
+            netstudio::net_wol,
+            netstudio::net_sockets,
+            netstudio::net_public_ip,
+            netstudio::net_traceroute_start,
+            netstudio::net_traceroute_stop,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Qubit");
+        .build(tauri::generate_context!())
+        .expect("error while building Qubit")
+        .run(|_app, event| {
+            // Port-forwards live in a process-wide map that is never dropped,
+            // so kill_on_drop alone would leave kubectl holding local ports.
+            if let tauri::RunEvent::Exit = event {
+                devops::stop_all_port_forwards();
+                netstudio::stop_all_traceroutes();
+            }
+        });
 }

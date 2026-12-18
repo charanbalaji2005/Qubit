@@ -27,6 +27,7 @@
 <a href="docker.html">Docker <span class="soon">Soon</span></a>
 <a href="kubernetes.html">Kubernetes <span class="soon">Soon</span></a>
 <a href="devops.html">CI/CD and toolchain <span class="soon">Soon</span></a>
+<a href="devtools.html">Developer tools and XML <span class="soon">Soon</span></a>
 <a href="plugins.html" class="active" aria-current="page">Plugins <span class="soon">Soon</span></a>
 <a href="plugin-api.html">Plugin API reference <span class="soon">Soon</span></a>
 <a href="shortcuts.html">Shortcuts and settings</a>
@@ -48,6 +49,7 @@
 <tr><td>Command pack</td><td>Palette commands that type ready-made text. No code at all.</td><td><code>terminal.send</code></td></tr>
 <tr><td>SSH toolkit</td><td>Runs health checks on the active SSH server and shows the results.</td><td><code>ssh.exec</code> <code>clipboard.write</code> <code>notify</code></td></tr>
 <tr><td>DevOps dashboard</td><td>Docker containers and Kubernetes pods at a glance.</td><td><code>devops.read</code> <code>terminal.send</code> <code>notify</code></td></tr>
+<tr><td>XML tools</td><td>Validates, formats, minifies, converts and queries XML with the native engine through <a href="plugin-api.html#xml"><code>qubit.xml</code></a>.</td><td><code>clipboard.write</code> <code>notify</code></td></tr>
 </table>
 <h2 id="layout">What a plugin is</h2>
 <p>A plugin is a folder in Qubit's <code>plugins</code> folder. The folder name is the plugin's id.</p>
@@ -122,7 +124,7 @@ qubit.onCommand("refresh", check);</code></pre>
 <p>Zip the folder or publish it in a Git repository. Others unzip it and choose <b>Plugins → Install…</b>, then pick the folder. Qubit copies it (skipping hidden files, <code>node_modules</code> and links, up to 25 MB), shows its permissions, and turns it on once they approve.</p>
 <p>Next: the full <a href="plugin-api.html">Plugin API reference</a>.</p>
 
-<nav class="pager" aria-label="Pages"><a class="pn" href="devops.html"><span>Previous</span>CI/CD and toolchain</a><a class="pn next" href="plugin-api.html"><span>Next</span>Plugin API reference</a></nav>
+<nav class="pager" aria-label="Pages"><a class="pn" href="devtools.html"><span>Previous</span>Developer tools and XML</a><a class="pn next" href="plugin-api.html"><span>Next</span>Plugin API reference</a></nav>
 </article>
 </main>
 <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><div id="toc"></div></aside>

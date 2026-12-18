@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{NAME}}</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    textarea { width: 100%; height: 180px; font-family: ui-monospace, monospace; font-size: 12px; box-sizing: border-box; }
+    #status.bad { color: #f0544f; }
+    #status.ok { color: #4ec267; }
+    pre { max-height: 220px; overflow: auto; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>{{NAME}}</h1>
+    <p class="muted">Paste XML. Checks run in Qubit's native engine as you type.</p>
+    <textarea id="src" spellcheck="false">&lt;list&gt;&lt;item id="1"&gt;one&lt;/item&gt;&lt;item id="2"&gt;two&lt;/item&gt;&lt;/list&gt;</textarea>
+    <p id="status" class="muted"></p>
+    <div class="row">
+      <button id="format" class="primary">Format</button>
+      <button id="minify">Minify</button>
+      <button id="json">To JSON</button>
+      <button id="copy">Copy result</button>
+    </div>
+    <h2>Query</h2>
+    <div class="row">
+      <input id="expr" value="//item[@id='2']" style="flex:1">
+      <button id="run">Run</button>
+    </div>
+    <pre id="out"></pre>
+  </main>
+  <script src="qubit-sdk.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>

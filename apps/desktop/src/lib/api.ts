@@ -236,19 +236,41 @@ export interface SystemSummary { os: string | null; kernel: string | null; hostn
 export interface RemoteLaunch { client: string; program: string; args: string[] }
 export interface ExecOutput { stdout: string; stderr: string; exitCode: number | null; truncated: boolean }
 
+export interface ServerConfig { root: string; port: number; public: boolean }
+export interface ServerStatus { id: string; running: boolean; bound: string | null; config: ServerConfig | null; startedAt: number | null; requests: number }
+export interface TelemetryStatus { available: boolean; consent: boolean | null; installId: string | null }
+
+/** Usage-statistics key for a session kind (never a host or user name). */
+export function usageKind(spec: OpenSpec): string {
+  return spec.type === "client" ? `client:${spec.protocol.toLowerCase().replace(/[^a-z0-9_.-]/g, "")}` : spec.type;
+}
+
+/** Count an opened session for the opt-in usage statistics (no-op without consent). */
+export function trackUsage(kind: string) {
+  invoke("telemetry_track", { kind }).catch(() => {});
+}
+
 export type OpenSpec =
   | { type: "local"; shellId?: string }
   | { type: "client"; protocol: string; host: string; user: string; port: number }
   | { type: "ssh"; profile: ConnectionProfile; shareSessionId?: string }
   | { type: "linux"; engine: string; distroId: string; options?: LaunchOptions }
   | { type: "container"; engine: string; container: string; label: string }
-  | { type: "wsl"; name: string; install: boolean };
+  | { type: "wsl"; name: string; install: boolean }
+  | { type: "kube"; context: string; namespace: string; pod: string; container?: string | null };
 
 export const api = {
   appInfo: () => call<AppInfo>("app_info"),
   shells: () => call<ShellInfo[]>("shells_list"),
 
-  open(spec: OpenSpec, cols: number, rows: number, channel: Channel<TermMsg>, credentials?: Credentials) {
+  open(spec: OpenSpec, cols: number, rows: number, channel: Channel<TermMsg>, credentials?: Credentials): Promise<OpenedSession> {
+    // Count only sessions that really opened: failed logins, retries and
+    // host-key prompts would otherwise each be counted.
+    const opened = api.openSession(spec, cols, rows, channel, credentials);
+    opened.then(() => trackUsage(usageKind(spec)), () => {});
+    return opened;
+  },
+  openSession(spec: OpenSpec, cols: number, rows: number, channel: Channel<TermMsg>, credentials?: Credentials): Promise<OpenedSession> {
     switch (spec.type) {
       case "client":
         return call<OpenedSession>("term_open_client", { client: spec, cols, rows, channel });
@@ -268,6 +290,8 @@ export const api = {
         return call<OpenedSession>("term_open_container", { engine: spec.engine, container: spec.container, cols, rows, channel });
       case "wsl":
         return call<OpenedSession>("term_open_wsl", { name: spec.name, install: spec.install, cols, rows, channel });
+      case "kube":
+        return call<OpenedSession>("term_open_kube", { context: spec.context, namespace: spec.namespace, pod: spec.pod, container: spec.container ?? null, cols, rows, channel });
     }
   },
   write: (sessionId: string, data: string) => call<void>("term_write", { sessionId, data }),
@@ -308,7 +332,9 @@ export const api = {
   tunnels: () => call<TunnelView[]>("tunnels_list"),
   saveTunnel: (tunnel: TunnelSpec) => call<TunnelSpec>("tunnel_save", { tunnel }),
   deleteTunnel: (id: string) => call<void>("tunnel_delete", { id }),
-  startTunnel: (id: string, credentials?: Credentials) => call<void>("tunnel_start", { id, credentials: credentials ?? null }),
+  startTunnel: (id: string, credentials?: Credentials) => {
+    return call<void>("tunnel_start", { id, credentials: credentials ?? null }).then(() => trackUsage("tunnel"));
+  },
   stopTunnel: (id: string) => call<void>("tunnel_stop", { id }),
 
   snippets: () => call<Snippet[]>("snippets_list"),
@@ -335,8 +361,17 @@ export const api = {
   removeLinux: (engine: string, distroId: string, deleteHome: boolean) => call<void>("linux_env_remove", { engine, distroId, deleteHome }),
   containerAction: (engine: string, container: string, action: "start" | "stop" | "restart") => call<void>("container_action", { engine, container, action }),
   systemSummary: () => call<SystemSummary>("system_summary"),
-  remoteDesktop: (protocol: "rdp" | "vnc", host: string, port?: number, username?: string) =>
-    call<RemoteLaunch>("remote_desktop_launch", { protocol, host, port: port ?? null, username: username || null }),
+  servers: () => call<ServerStatus[]>("servers_list"),
+  startServer: (id: string, config: ServerConfig) => call<ServerStatus>("server_start", { id, config }),
+  stopServer: (id: string) => call<ServerStatus>("server_stop", { id }),
+  telemetryStatus: () => call<TelemetryStatus>("telemetry_status"),
+  setTelemetryConsent: (allow: boolean) => call<TelemetryStatus>("telemetry_set_consent", { allow }),
+  remoteDesktop: (protocol: "rdp" | "vnc", host: string, port?: number, username?: string) => {
+    return call<RemoteLaunch>("remote_desktop_launch", { protocol, host, port: port ?? null, username: username || null }).then((r) => {
+      trackUsage(protocol);
+      return r;
+    });
+  },
 };
 
 export function newProfile(partial: Partial<ConnectionProfile> = {}): ConnectionProfile {

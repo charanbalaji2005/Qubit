@@ -1,0 +1,30 @@
+/* Qubit sets the --q-* variables to match the app theme. */
+:root {
+  --q-bg: #1e1e1e; --q-panel: #252526; --q-raised: #333337; --q-hover: #3e3e42;
+  --q-border: #3c3c3c; --q-fg: #e8e8e8; --q-muted: #9d9d9d; --q-accent: #2f80ed;
+  --q-ok: #4ec267; --q-warn: #e5a33a; --q-bad: #f0544f;
+  --q-font: "Segoe UI", system-ui, sans-serif; --q-mono: "Cascadia Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--q-bg); color: var(--q-fg); font: 13px/1.5 var(--q-font); }
+main { padding: 16px 20px; max-width: 880px; }
+h1 { font-size: 16px; font-weight: 600; margin: 0 0 4px; }
+h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--q-muted); margin: 20px 0 8px; }
+p { margin: 0 0 12px; color: var(--q-muted); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+button, select, input {
+  font: inherit; color: var(--q-fg); background: var(--q-raised); border: 1px solid var(--q-border);
+  border-radius: 3px; padding: 5px 12px;
+}
+button { cursor: pointer; }
+button:hover { background: var(--q-hover); }
+button.primary { background: var(--q-accent); border-color: var(--q-accent); color: #fff; }
+button:disabled { opacity: .5; cursor: default; }
+.card { background: var(--q-panel); border: 1px solid var(--q-border); border-radius: 4px; padding: 12px 14px; margin-bottom: 10px; }
+.stat { font-size: 22px; font-weight: 600; }
+pre { font: 12px/1.45 var(--q-mono); background: var(--q-panel); border: 1px solid var(--q-border); border-radius: 4px; padding: 10px 12px; overflow: auto; margin: 0; white-space: pre-wrap; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--q-border); }
+th { font-weight: 600; color: var(--q-muted); font-size: 12px; }
+td.mono { font-family: var(--q-mono); font-size: 12px; }
+.ok { color: var(--q-ok); } .warn { color: var(--q-warn); } .bad { color: var(--q-bad); } .muted { color: var(--q-muted); }

@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { AppIcon } from "../components/icons";
 import { Badge, Button, Check, Input, Modal, Section, Select, Tabs } from "../components/ui";
+import { TelemetrySetting } from "../components/TelemetryConsent";
 import { api, type AppInfo, type AuditEvent, type KnownHostEntry } from "../lib/api";
 import { DEFAULT_SETTINGS, useApp } from "../store/app";
 
@@ -86,6 +87,9 @@ export function SettingsDialog() {
               <Row label="Metrics refresh (seconds)" hint="How often the status bar reads CPU, memory, disk and network from the active session">
                 <Input className="!w-20" type="number" min={1} max={60} value={settings.metricsInterval} onChange={(e) => setSettings({ metricsInterval: Math.min(60, Math.max(1, Number(e.target.value) || 3)) })} />
               </Row>
+            </Section>
+            <Section title="Privacy">
+              <TelemetrySetting />
             </Section>
             <Section title="About">
               <Row label="Version"><span className="text-[12px] text-fg-2">Qubit {info?.version ?? "—"} · {info?.platform} {info?.arch}</span></Row>

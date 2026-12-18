@@ -56,6 +56,10 @@ export function joinPath(dir: string, name: string): string {
 
 export function parentPath(p: string): string {
   if (p === "/" || p === "") return "/";
+  // Windows drive roots ("C:/") and WSL roots ("//wsl.localhost/Ubuntu") have no parent.
+  if (/^[A-Za-z]:\/?$/.test(p)) return p.slice(0, 2) + "/";
+  if (/^\/\/[^/]+\/[^/]+\/?$/.test(p)) return p.replace(/\/$/, "");
+  if (/^[A-Za-z]:\/[^/]+\/?$/.test(p)) return p.slice(0, 3);
   const t = p.replace(/\/+$/, "");
   const i = t.lastIndexOf("/");
   return i <= 0 ? "/" : t.slice(0, i);

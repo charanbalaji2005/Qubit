@@ -142,6 +142,7 @@ export function NewSessionDialog() {
   const [useUser, setUseUser] = useState(true);
   const [user, setUser] = useState("root");
   const [port, setPort] = useState("22");
+  const [name, setName] = useState("");
   const [shellId, setShellId] = useState<string | null>(null);
   const [wsl, setWsl] = useState<string | null>(null);
   const [rPort, setRPort] = useState("");
@@ -152,6 +153,7 @@ export function NewSessionDialog() {
     if (open) {
       setKind(preset);
       setHost("");
+      setName("");
       setPort("22");
       setRPort("");
       setRUser("");
@@ -185,7 +187,7 @@ export function NewSessionDialog() {
   const sshProfile = () => {
     const p = Number(port) || 22;
     const username = (useUser && user.trim()) || "root";
-    return newProfile({ name: `${username}@${host.trim()}`, host: host.trim(), port: p, username, auth: "password" });
+    return newProfile({ name: name.trim() || `${username}@${host.trim()}`, host: host.trim(), port: p, username, auth: "password" });
   };
 
   const ok = async () => {
@@ -220,7 +222,20 @@ export function NewSessionDialog() {
       case "ssh":
         if (!host.trim()) return toast("error", "Enter the remote host");
         close();
-        openTab({ type: "ssh", profile: sshProfile() });
+        {
+          // Save the session (reusing an existing entry for the same target) so its name sticks.
+          const p = sshProfile();
+          const { connections, refreshConnections } = useApp.getState();
+          const existing = connections.find((c) => c.host === p.host && c.port === p.port && c.username === p.username);
+          try {
+            const saved = await api.saveConnection(existing ? { ...existing, name: name.trim() || existing.name } : p);
+            openTab({ type: "ssh", profile: saved });
+            void refreshConnections();
+          } catch (e) {
+            toast("error", `Session not saved: ${errorMessage(e)}`);
+            openTab({ type: "ssh", profile: p });
+          }
+        }
         return;
       case "local":
         close();
@@ -268,7 +283,7 @@ export function NewSessionDialog() {
               title="Open the full editor: key or agent authentication, jump host, folder, environment"
               onClick={() => {
                 close();
-                editConnection(host.trim() ? { ...sshProfile(), name: "" } : newProfile());
+                editConnection(host.trim() ? { ...sshProfile(), name: name.trim() } : newProfile());
               }}
             >
               Advanced SSH settings…
@@ -316,9 +331,12 @@ export function NewSessionDialog() {
               <Field label="Port" className="w-[70px]">
                 <Input type="number" min={1} max={65535} value={port} onChange={(e) => setPort(e.target.value)} />
               </Field>
+              <Field label="Session name" className="w-[200px]">
+                <Input value={name} placeholder={host.trim() ? `${(useUser && user.trim()) || "root"}@${host.trim()}` : "web-prod-1"} onChange={(e) => setName(e.target.value)} />
+              </Field>
             </div>
             <p className="mt-2.5 text-[11.5px] text-muted">
-              OK connects right away and asks for the password in the terminal. Use <b className="font-semibold text-fg-2">Advanced SSH settings</b> to save the session with a private key, agent, jump host or folder.
+              OK saves the session and connects right away, asking for the password in the terminal. Use <b className="font-semibold text-fg-2">Advanced SSH settings</b> to save the session with a private key, agent, jump host or folder.
             </p>
           </Section>
         )}

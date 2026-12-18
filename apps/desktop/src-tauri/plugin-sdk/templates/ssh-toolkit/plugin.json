@@ -1,0 +1,13 @@
+{
+  "id": "{{ID}}",
+  "name": "{{NAME}}",
+  "version": "0.1.0",
+  "description": "Health checks for the active SSH connection: uptime, disk, memory and failed services.",
+  "author": "",
+  "apiVersion": 1,
+  "panel": "index.html",
+  "permissions": ["ssh.exec", "clipboard.write", "notify"],
+  "commands": [
+    { "id": "run-checks", "title": "Run health checks" }
+  ]
+}

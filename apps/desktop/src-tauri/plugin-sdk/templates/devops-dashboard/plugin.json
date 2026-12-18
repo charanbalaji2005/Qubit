@@ -1,0 +1,13 @@
+{
+  "id": "{{ID}}",
+  "name": "{{NAME}}",
+  "version": "0.1.0",
+  "description": "Docker containers and Kubernetes pods at a glance.",
+  "author": "",
+  "apiVersion": 1,
+  "panel": "index.html",
+  "permissions": ["devops.read", "terminal.send", "notify"],
+  "commands": [
+    { "id": "refresh", "title": "Refresh DevOps dashboard" }
+  ]
+}

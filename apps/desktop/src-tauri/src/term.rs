@@ -89,7 +89,7 @@ fn pump(
     });
 }
 
-fn spawn_local(
+pub(crate) fn spawn_local(
     app: &AppHandle,
     state: &AppState,
     spec: SpawnSpec,
@@ -178,6 +178,17 @@ pub async fn term_open_client(
         });
     }
     let (program, args) = client.resolve().map_err(ApiError::invalid)?;
+    // As the first process of a ConPTY, Windows OpenSSH holds back output
+    // until the next keystroke; started from cmd it streams normally.
+    // `resolve` only allows [A-Za-z0-9._-], IPv6 and numbers, so cmd sees no
+    // metacharacters.
+    let (program, args) = if cfg!(windows) {
+        let mut wrapped = vec!["/d".to_string(), "/c".to_string(), program];
+        wrapped.extend(args);
+        ("cmd.exe".to_string(), wrapped)
+    } else {
+        (program, args)
+    };
     let mut spec = SpawnSpec {
         program,
         args,

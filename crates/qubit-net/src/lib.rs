@@ -3,11 +3,26 @@
 //! ICMP ping requires raw sockets (admin/root) on most systems, so Qubit's
 //! ping measures TCP handshake time to a port instead and says so in the UI.
 
+mod cert;
 mod dns;
+mod http;
+mod rdap;
+mod sockets;
 mod subnet;
+mod trace;
+mod wol;
 
+pub use cert::{parse_cert, CertInfo};
 pub use dns::{dns_lookup, reverse_lookup, DnsAnswer};
+pub use http::{
+    get_json, http_probe, parse_target, tls_inspect, HttpHop, HttpProbe, Timings, TlsInfo,
+    TlsReport,
+};
+pub use rdap::{rdap_lookup, RdapEntity, RdapResult};
+pub use sockets::{list_sockets, SocketEntry};
 pub use subnet::{subnet_info, SubnetInfo};
+pub use trace::{commands as traceroute_commands, parse_hop, valid_host, Hop};
+pub use wol::{magic_packet, parse_mac, wake};
 
 use serde::Serialize;
 use std::net::SocketAddr;

@@ -7,11 +7,12 @@ members = [
   "crates/qubit-store",
   "crates/qubit-net",
   "crates/qubit-runtime",
+  "crates/qubit-xml",
   "apps/desktop/src-tauri",
 ]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.3.0-beta.1"
 edition = "2021"
 license = "Apache-2.0"
 repository = "https://github.com/your-org/qubit"
@@ -24,6 +25,7 @@ qubit-ssh = { path = "crates/qubit-ssh" }
 qubit-store = { path = "crates/qubit-store" }
 qubit-net = { path = "crates/qubit-net" }
 qubit-runtime = { path = "crates/qubit-runtime" }
+qubit-xml = { path = "crates/qubit-xml" }
 
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "net", "io-util", "fs", "process"] }
 tokio-util = "0.7"
@@ -47,6 +49,14 @@ codegen-units = 1
 strip = true
 opt-level = "s"
 panic = "abort"
+
+# The XML engine is the hot path for multi-megabyte documents; optimising it
+# for speed instead of size costs a few hundred KB.
+[profile.release.package.qubit-xml]
+opt-level = 3
+
+[profile.release.package.roxmltree]
+opt-level = 3
 
 [profile.dev.package."*"]
 opt-level = 1

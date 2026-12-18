@@ -1,0 +1,14 @@
+{
+  "id": "{{ID}}",
+  "name": "{{NAME}}",
+  "version": "0.1.0",
+  "description": "A starter panel: types into the terminal, shows a notification and keeps a counter.",
+  "author": "",
+  "apiVersion": 1,
+  "panel": "index.html",
+  "permissions": ["terminal.send", "notify", "storage"],
+  "commands": [
+    { "id": "say-hello", "title": "Say hello" },
+    { "id": "list-files", "title": "List files in the terminal", "send": "ls -la\r" }
+  ]
+}

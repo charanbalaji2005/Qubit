@@ -72,31 +72,57 @@ impl LocalMonitor {
                 (r + d.received(), t + d.transmitted())
             });
         let rate = |b: u64| elapsed.filter(|e| *e > 0.0).map(|e| b as f64 / e);
-        // The disk holding the home directory (or the largest one).
-        let home = std::env::var("HOME")
-            .or_else(|_| std::env::var("USERPROFILE"))
-            .unwrap_or_else(|_| "/".into());
-        let disk = self
-            .disks
-            .iter()
-            .filter(|d| std::path::Path::new(&home).starts_with(d.mount_point()))
-            .max_by_key(|d| d.mount_point().as_os_str().len())
-            .or_else(|| self.disks.iter().max_by_key(|d| d.total_space()));
+        let (disk_total_bytes, disk_used_bytes) = self.disk_usage();
         LocalMetrics {
             cpu_percent: self.sys.global_cpu_usage(),
             cpu_count: self.sys.cpus().len().max(1),
             mem_total_bytes: self.sys.total_memory(),
             mem_used_bytes: self.sys.used_memory(),
-            disk_total_bytes: disk.map(|d| d.total_space()).unwrap_or(0),
-            disk_used_bytes: disk
-                .map(|d| d.total_space().saturating_sub(d.available_space()))
-                .unwrap_or(0),
+            disk_total_bytes,
+            disk_used_bytes,
             net_rx_bps: rate(rx),
             net_tx_bps: rate(tx),
             uptime_secs: System::uptime(),
             os: System::long_os_version(),
             hostname: System::host_name(),
         }
+    }
+
+    /// Total and used bytes of the system disk: the Windows system drive
+    /// (normally C:), elsewhere the disk holding the home directory.
+    fn disk_usage(&self) -> (u64, u64) {
+        #[cfg(windows)]
+        if let Some(v) = windows_system_drive_usage() {
+            return v;
+        }
+        let home = if cfg!(windows) {
+            std::env::var("SystemDrive")
+                .map(|d| format!("{d}\\"))
+                .or_else(|_| std::env::var("USERPROFILE"))
+        } else {
+            std::env::var("HOME")
+        }
+        .unwrap_or_else(|_| {
+            if cfg!(windows) {
+                "C:\\".into()
+            } else {
+                "/".into()
+            }
+        });
+        let home = std::path::Path::new(&home);
+        let disk = self
+            .disks
+            .iter()
+            .filter(|d| d.total_space() > 0 && home.starts_with(d.mount_point()))
+            .max_by_key(|d| d.mount_point().as_os_str().len())
+            .or_else(|| self.disks.iter().max_by_key(|d| d.total_space()));
+        disk.map(|d| {
+            (
+                d.total_space(),
+                d.total_space().saturating_sub(d.available_space()),
+            )
+        })
+        .unwrap_or((0, 0))
     }
 
     pub fn interfaces(&mut self) -> Vec<InterfaceInfo> {
@@ -195,6 +221,23 @@ fn windows_agent_pipe() -> bool {
 fn x_server_listening() -> bool {
     let addr = std::net::SocketAddr::from(([127, 0, 0, 1], 6000));
     std::net::TcpStream::connect_timeout(&addr, std::time::Duration::from_millis(150)).is_ok()
+}
+
+/// Asks Windows directly for the size of the system drive, which works even
+/// when volume enumeration skips it (no access to the volume device, BitLocker,
+/// unusual mount setups).
+#[cfg(windows)]
+fn windows_system_drive_usage() -> Option<(u64, u64)> {
+    use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
+    let drive = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".into());
+    let root: Vec<u16> = format!("{}\\", drive.trim_end_matches('\\'))
+        .encode_utf16()
+        .chain([0])
+        .collect();
+    let (mut avail, mut total, mut free) = (0u64, 0u64, 0u64);
+    // SAFETY: `root` is NUL-terminated and the out pointers are valid u64s.
+    let ok = unsafe { GetDiskFreeSpaceExW(root.as_ptr(), &mut avail, &mut total, &mut free) };
+    (ok != 0 && total > 0).then(|| (total, total.saturating_sub(free)))
 }
 
 #[cfg(test)]

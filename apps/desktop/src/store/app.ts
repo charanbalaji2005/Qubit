@@ -2,10 +2,12 @@ import { create } from "zustand";
 import { api, type ConnectionProfile, type Credentials, type OpenSpec, type ShellInfo } from "../lib/api";
 import { paneIds, removePane, resizeAt, splitPane, type Dir, type LayoutNode } from "../lib/layout";
 
-export type View = "terminal" | "sessions" | "local" | "remote" | "servers" | "containers" | "cloud" | "linux" | "tunnels" | "tools" | "macros";
+export type View = "terminal" | "sessions" | "local" | "remote" | "servers" | "containers" | "cloud" | "linux" | "tunnels" | "tools" | "macros" | "kubernetes" | "devops" | "plugins" | "devtools";
 /** Tabs of the left side panel. */
 export type SideTab = "sessions" | "sftp" | "tools" | "macros" | "monitor";
 export type HelpDialog = "shortcuts" | "about" | null;
+/** Tool windows opened from the toolbar (network servers, SSH tunnel manager). */
+export type Manager = "servers" | "tunnels" | null;
 export type PaneStatus = "connecting" | "open" | "exited" | "error";
 
 export interface PaneState {
@@ -106,6 +108,8 @@ export function specTitle(spec: OpenSpec, shells: ShellInfo[]): string {
       return spec.label;
     case "wsl":
       return spec.install ? `Install ${spec.name}` : spec.name;
+    case "kube":
+      return `${spec.pod} · ${spec.namespace}`;
   }
 }
 
@@ -130,6 +134,7 @@ interface AppStore {
   focusMode: boolean;
   settingsOpen: boolean;
   helpDialog: HelpDialog;
+  manager: Manager;
   /** Tabs that were open when the app last ran, for "Recover previous sessions". Emptied once recovered. */
   lastSessions: OpenSpec[];
 
@@ -160,6 +165,7 @@ interface AppStore {
   setFocusMode(on: boolean): void;
   setSettingsOpen(open: boolean): void;
   setHelpDialog(d: HelpDialog): void;
+  setManager(m: Manager): void;
   recoverSessions(): void;
 }
 
@@ -184,6 +190,7 @@ export const useApp = create<AppStore>((set, get) => ({
   focusMode: false,
   settingsOpen: false,
   helpDialog: null,
+  manager: null,
   lastSessions: [],
 
   setView: (view) => set({ view }),
@@ -340,6 +347,7 @@ export const useApp = create<AppStore>((set, get) => ({
   setFocusMode: (focusMode) => set({ focusMode }),
   setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
   setHelpDialog: (helpDialog) => set({ helpDialog }),
+  setManager: (manager) => set({ manager }),
 
   recoverSessions() {
     const { lastSessions, connections, openTab } = get();

@@ -1,8 +1,9 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import clsx from "clsx";
-import { Box, Columns2, House, Keyboard, Layers, Moon, Plus, Rows2, ScrollText, Search, Server, Settings, SquareTerminal, Star, Sun, Waypoints, Wrench } from "lucide-react";
+import { Box, Braces, Columns2, GitBranch, House, Keyboard, Layers, Moon, Plus, Puzzle, Rows2, ScrollText, Search, Server, Settings, Ship, SquareTerminal, Star, Sun, Waypoints, Wrench } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { api, newProfile, type Distro } from "../lib/api";
+import { runPluginCommand, usePlugins } from "../lib/plugins";
 import { useApp } from "../store/app";
 
 interface Action {
@@ -41,12 +42,14 @@ export function CommandPalette() {
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
   const [distros, setDistros] = useState<Distro[]>([]);
+  const plugins = usePlugins((s) => s.list?.plugins);
 
   useEffect(() => {
     if (open) {
       setQ("");
       setSel(0);
       api.distros().then(setDistros).catch(() => {});
+      usePlugins.getState().load();
     }
   }, [open]);
 
@@ -54,6 +57,12 @@ export function CommandPalette() {
     const a: Action[] = [];
     for (const c of connections) a.push({ id: `c${c.id}`, group: "Servers", label: c.name, hint: `${c.username}@${c.host}`, icon: <Server size={14} />, run: () => st.openTab({ type: "ssh", profile: c }) });
     for (const s of shells) a.push({ id: `s${s.id}`, group: "Local", label: `Open ${s.name}`, hint: s.program, icon: <SquareTerminal size={14} />, run: () => st.openTab({ type: "local", shellId: s.id }) });
+    for (const p of plugins ?? []) {
+      if (!p.enabled || !p.manifest) continue;
+      const m = p.manifest;
+      if (m.panel) a.push({ id: `pp${p.id}`, group: "Plugins", label: `${m.name}: open panel`, icon: <Puzzle size={14} />, run: () => { usePlugins.getState().open(p.id); st.setView("plugins"); } });
+      for (const c of m.commands) a.push({ id: `pc${p.id}/${c.id}`, group: "Plugins", label: `${m.name}: ${c.title}`, icon: <Puzzle size={14} />, run: () => runPluginCommand(p, c) });
+    }
     for (const d of distros) a.push({ id: `d${d.id}`, group: "Linux", label: `${d.name} ${d.version}`, hint: d.description, icon: <Layers size={14} />, run: () => st.setView("linux") });
     a.push(
       { id: "new-conn", group: "Actions", label: "New SSH connection", icon: <Plus size={14} />, run: () => st.editConnection(newProfile()) },
@@ -66,6 +75,27 @@ export function CommandPalette() {
       { id: "v-tools", group: "Go to", label: "Network tools", icon: <Wrench size={14} />, run: () => st.setView("tools") },
       { id: "v-sessions", group: "Go to", label: "Sessions overview", icon: <Star size={14} />, run: () => st.setView("sessions") },
       { id: "v-containers", group: "Go to", label: "Containers", icon: <Box size={14} />, run: () => st.setView("containers") },
+      { id: "v-kubernetes", group: "Go to", label: "Kubernetes", icon: <Ship size={14} />, run: () => st.setView("kubernetes") },
+      { id: "v-devops", group: "Go to", label: "DevOps: CI/CD and toolchain", icon: <GitBranch size={14} />, run: () => st.setView("devops") },
+      ...([
+        ["http", "Network: HTTP(S) and TLS certificate check"],
+        ["trace", "Network: traceroute"],
+        ["sockets", "Network: open ports and connections"],
+        ["whois", "Network: WHOIS / RDAP lookup"],
+        ["lan", "Network: Wake-on-LAN and public IP"],
+      ] as const).map(([tab, label]) => ({
+        id: `v-net-${tab}`,
+        group: "Go to",
+        label,
+        icon: <Waypoints size={14} />,
+        run: () => {
+          localStorage.setItem("qubit.network.tab", tab);
+          st.setView("tools");
+          window.dispatchEvent(new CustomEvent("qubit:network-tab", { detail: tab }));
+        },
+      })),
+      { id: "v-devtools", group: "Go to", label: "Developer tools: XML studio, JSON, Base64, hashes, JWT", icon: <Braces size={14} />, run: () => st.setView("devtools") },
+      { id: "v-plugins", group: "Go to", label: "Plugins", icon: <Puzzle size={14} />, run: () => st.setView("plugins") },
       { id: "v-macros", group: "Go to", label: "Macros", icon: <ScrollText size={14} />, run: () => st.setView("macros") },
       { id: "v-home", group: "Go to", label: "Home", icon: <House size={14} />, run: () => st.goHome() },
       { id: "settings", group: "Actions", label: "Configuration…", icon: <Settings size={14} />, run: () => st.setSettingsOpen(true) },
@@ -73,7 +103,7 @@ export function CommandPalette() {
       { id: "shortcuts", group: "Actions", label: "Keyboard shortcuts", icon: <Keyboard size={14} />, run: () => st.setHelpDialog("shortcuts") },
     );
     return a;
-  }, [connections, shells, distros, settings.terminalTheme]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [connections, shells, distros, plugins, settings.terminalTheme]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const results = useMemo(() => {
     if (!q.trim()) return actions.slice(0, 40);

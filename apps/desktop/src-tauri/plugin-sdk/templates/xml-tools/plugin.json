@@ -1,0 +1,11 @@
+{
+  "id": "{{ID}}",
+  "name": "{{NAME}}",
+  "version": "0.1.0",
+  "description": "Validates, formats and queries XML with Qubit's built-in XML engine.",
+  "author": "",
+  "apiVersion": 1,
+  "panel": "index.html",
+  "permissions": ["clipboard.write", "notify"],
+  "commands": [{ "id": "format", "title": "Format the XML in the panel" }]
+}

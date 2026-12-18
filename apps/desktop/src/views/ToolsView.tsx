@@ -5,6 +5,7 @@ import { DoctorSteps } from "../components/ConnectionDialog";
 import { AppIcon, PALETTE, ViewHeader } from "../components/icons";
 import { SnippetsPanel } from "../components/Snippets";
 import { TunnelsView } from "./TunnelsView";
+import { Connections, HttpTls, Traceroute, WakeAndIp, Whois } from "./NetworkStudio";
 import { Button, Check, Field, Input, Section, Select, Tabs } from "../components/ui";
 import { api, errorMessage, type DnsAnswer, type DoctorStep, type InterfaceInfo, type PingSummary, type PortResult, type SubnetInfo } from "../lib/api";
 import { bytes } from "../lib/format";
@@ -186,6 +187,54 @@ function Interfaces() {
   );
 }
 
+type NetTab = "diag" | "http" | "trace" | "sockets" | "whois" | "lan";
+const NET_TAB_KEY = "qubit.network.tab";
+
+function NetworkTabs() {
+  const [sub, setSub] = useState<NetTab>(() => (localStorage.getItem(NET_TAB_KEY) as NetTab) || "diag");
+  const pick = (t: NetTab) => {
+    localStorage.setItem(NET_TAB_KEY, t);
+    setSub(t);
+  };
+  // The command palette can jump to a sub-tab while this view is open.
+  useEffect(() => {
+    const on = (e: Event) => setSub((e as CustomEvent<NetTab>).detail);
+    window.addEventListener("qubit:network-tab", on);
+    return () => window.removeEventListener("qubit:network-tab", on);
+  }, []);
+  return (
+    <div className="space-y-4">
+      <Tabs
+        value={sub}
+        onChange={pick}
+        items={[
+          { id: "diag", label: "Diagnostics" },
+          { id: "http", label: "HTTP & TLS" },
+          { id: "trace", label: "Traceroute" },
+          { id: "sockets", label: "Ports & connections" },
+          { id: "whois", label: "WHOIS / RDAP" },
+          { id: "lan", label: "Wake-on-LAN & public IP" },
+        ]}
+      />
+      {sub === "diag" && (
+        <div className="grid grid-cols-2 gap-4">
+          <Doctor />
+          <Ping />
+          <Dns />
+          <Ports />
+          <Subnet />
+          <Interfaces />
+        </div>
+      )}
+      {sub === "http" && <HttpTls />}
+      {sub === "trace" && <Traceroute />}
+      {sub === "sockets" && <Connections />}
+      {sub === "whois" && <Whois />}
+      {sub === "lan" && <WakeAndIp />}
+    </div>
+  );
+}
+
 export function ToolsView({ initial = "network" }: { initial?: "network" | "tunnels" | "snippets" }) {
   const [tab, setTab] = useState<"network" | "tunnels" | "snippets">(initial);
   return (
@@ -208,16 +257,7 @@ export function ToolsView({ initial = "network" }: { initial?: "network" | "tunn
             <SnippetsPanel />
           </Section>
         )}
-        {tab === "network" && (
-          <div className="grid grid-cols-2 gap-4">
-            <Doctor />
-            <Ping />
-            <Dns />
-            <Ports />
-            <Subnet />
-            <Interfaces />
-          </div>
-        )}
+        {tab === "network" && <NetworkTabs />}
       </div>
     </div>
   );
