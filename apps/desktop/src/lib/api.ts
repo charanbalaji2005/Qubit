@@ -232,7 +232,7 @@ export interface SshConfigHost { alias: string; hostName: string | null; user: s
 export interface KnownHostEntry { hosts: string; algorithm: string; fingerprint: string }
 export interface AuditEvent { id: number; at: number; kind: string; target: string; detail: string }
 export interface AppInfo { version: string; dataDir: string; platform: string; arch: string; keyring: { Ok: null } | { Err: string }; knownHostsFile: string; username: string | null; hostname: string | null }
-export interface SystemSummary { os: string | null; kernel: string | null; hostname: string | null; username: string | null; uptimeSecs: number; cpuCount: number; memTotalBytes: number; sshAgent: boolean; activeTunnels: number }
+export interface SystemSummary { os: string | null; kernel: string | null; hostname: string | null; username: string | null; uptimeSecs: number; cpuCount: number; memTotalBytes: number; sshAgent: boolean; activeTunnels: number; display: string | null; xServer: boolean }
 export interface RemoteLaunch { client: string; program: string; args: string[] }
 export interface ExecOutput { stdout: string; stderr: string; exitCode: number | null; truncated: boolean }
 

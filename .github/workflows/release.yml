@@ -1,6 +1,7 @@
 name: Release
 
-# Push a tag like v0.1.0 (stable) or v0.2.0-beta.1 (beta channel) to publish.
+# Push a tag like v0.2.0 (stable) or v0.3.0-beta.1 (beta channel) to build the
+# Windows, macOS and Linux installers and publish them on a GitHub release.
 on:
   push:
     tags: ["v*"]
@@ -19,7 +20,7 @@ jobs:
           - { name: Windows ARM64, os: windows-latest, target: aarch64-pc-windows-msvc }
           - { name: Linux x64, os: ubuntu-22.04, target: x86_64-unknown-linux-gnu }
           - { name: Linux ARM64, os: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu }
-          - { name: macOS Intel, os: macos-13, target: x86_64-apple-darwin }
+          - { name: macOS Intel, os: macos-14, target: x86_64-apple-darwin }
           - { name: macOS Apple Silicon, os: macos-14, target: aarch64-apple-darwin }
     runs-on: ${{ matrix.os }}
     steps:
@@ -41,7 +42,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Build, sign (when secrets are configured) and attach to a draft release
+      - name: Build, sign (when secrets are configured) and attach to the release
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -59,7 +60,7 @@ jobs:
           args: --target ${{ matrix.target }}
           tagName: ${{ github.ref_name }}
           releaseName: Qubit ${{ github.ref_name }}
-          releaseDraft: true
+          releaseDraft: false
           prerelease: ${{ contains(github.ref_name, '-') }}
       - name: Installer size gate (700 MB) and report
         run: node scripts/check-installer-size.mjs target/${{ matrix.target }}/release/bundle --max-mb 700

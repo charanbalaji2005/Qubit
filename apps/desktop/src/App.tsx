@@ -1,6 +1,9 @@
 import clsx from "clsx";
+import { VncHost } from "./components/Vnc";
+import { FtpHost } from "./components/Ftp";
 import { useEffect, useRef, useState } from "react";
 import { HelpDialogs, MenuBar, MetricsPoller, StatusBar, TitleBar, Toasts, Toolbar } from "./components/Chrome";
+import { CloseConfirmHost } from "./components/CloseConfirm";
 import { CommandPalette } from "./components/CommandPalette";
 import { ConnectionDialog } from "./components/ConnectionDialog";
 import { PromptHost } from "./components/PromptHost";
@@ -121,6 +124,9 @@ function PageView() {
 export default function App() {
   const view = useApp((s) => s.view);
   const settings = useApp((s) => s.settings);
+  useEffect(() => {
+    document.documentElement.dataset.theme = settings.appearance;
+  }, [settings.appearance]);
   const editing = useApp((s) => s.editing);
   const focusMode = useApp((s) => s.focusMode);
   const [side, setSide] = useState(() => Number(localStorage.getItem(SIDE_KEY)) || 270);
@@ -167,11 +173,14 @@ export default function App() {
       <CommandPalette />
       {editing && <ConnectionDialog />}
       <PromptHost />
+      <CloseConfirmHost />
       <NewSessionDialog />
       <RemoteDesktopDialog />
       <SettingsDialog />
       <HelpDialogs />
       <Toasts />
+      <VncHost />
+      <FtpHost />
     </div>
   );
 }

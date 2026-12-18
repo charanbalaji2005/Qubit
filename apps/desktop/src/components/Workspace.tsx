@@ -2,12 +2,13 @@
 // the terminal layouts, the Home screen, or a full page view.
 import clsx from "clsx";
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import { Box, Layers, Minimize2, Play, Plus, Radio, RotateCcw, Search, Server, SquareTerminal, X } from "lucide-react";
+import { Box, Layers, Minimize2, CirclePlus, Plus, Radio, RotateCcw, Search, Server, SquareTerminal, X, Monitor } from "lucide-react";
 import { Fragment, useMemo, useRef, useState, type ReactNode } from "react";
 import { newProfile, type ConnectionProfile } from "../lib/api";
 import { paneIds, type LayoutNode } from "../lib/layout";
 import { useApp, type PaneState, type Tab, type View } from "../store/app";
 import { paneDistro } from "./Chrome";
+import { closeTabsConfirmed } from "./CloseConfirm";
 import { AppIcon, DistroBadge, LiveDot, PALETTE } from "./icons";
 import { parseQuick, quickConnect } from "./Sidebar";
 import { TerminalPane } from "./TerminalPane";
@@ -151,7 +152,19 @@ export const VIEW_LABEL: Record<Exclude<View, "terminal">, { label: string; icon
   macros: { label: "Macros", icon: "macros" },
 };
 
-const tabBase = "group relative -mb-px flex h-[27px] shrink-0 cursor-default items-center gap-1.5 border border-b-0 px-2 text-[12px]";
+const tabBase = "qtab group relative -mb-px flex h-[27px] shrink-0 cursor-default items-center gap-1.5 border border-b-0 px-2 text-[12px]";
+
+/** The Home tab's house: red roof, white walls, as in classic terminal suites. */
+function HomeGlyph({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden>
+      <path d="M3 7.2V14h10V7.2" fill="#f4f4f4" stroke="#9a9a9a" strokeWidth=".8" />
+      <rect x="6.6" y="9.6" width="2.8" height="4.4" fill="#e5443f" />
+      <path d="M1.2 8.2 8 2l6.8 6.2" fill="none" stroke="#e5443f" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="11" y="2.6" width="1.8" height="3" fill="#e5443f" />
+    </svg>
+  );
+}
 const tabOn = "border-border bg-bg text-fg";
 const tabOff = "border-transparent text-fg-2 hover:bg-raised";
 
@@ -161,14 +174,14 @@ export function TabStrip() {
   const panes = useApp((s) => s.panes);
   const view = useApp((s) => s.view);
   const focusMode = useApp((s) => s.focusMode);
-  const { setActiveTab, closeTab, goHome, setView, setFocusMode } = useApp.getState();
+  const { setActiveTab, goHome, setView, setFocusMode } = useApp.getState();
   const page = view !== "terminal" ? VIEW_LABEL[view] : null;
   const homeActive = view === "terminal" && !activeTab;
 
   return (
-    <div role="tablist" className="scroll-thin flex h-[30px] shrink-0 items-end gap-0.5 overflow-x-auto overflow-y-hidden border-b border-border bg-chrome px-1">
-      <button role="tab" aria-selected={homeActive} title="Home" onClick={goHome} className={clsx(tabBase, "px-2.5", homeActive ? tabOn : tabOff)}>
-        <AppIcon id="home" size={14} />
+    <div role="tablist" className="scroll-thin flex h-[30px] shrink-0 items-end gap-1 overflow-x-auto overflow-y-hidden border-b border-border bg-chrome px-2">
+      <button role="tab" aria-selected={homeActive} title="Home" onClick={goHome} className={clsx(tabBase, "px-3", homeActive ? tabOn : tabOff)}>
+        <HomeGlyph size={16} />
       </button>
       {tabs.map((t, i) => {
         const ids = paneIds(t.layout);
@@ -184,7 +197,7 @@ export function TabStrip() {
             onMouseDown={(e) => {
               if (e.button === 1) {
                 e.preventDefault();
-                closeTab(t.id);
+                void closeTabsConfirmed([t.id]);
               } else if (e.button === 0) setActiveTab(t.id);
             }}
             className={clsx(tabBase, "max-w-[230px] pr-1", isActive ? tabOn : tabOff)}
@@ -203,7 +216,7 @@ export function TabStrip() {
               title="Close tab"
               className={clsx("ml-0.5 rounded-[2px] p-0.5 text-muted hover:bg-bad hover:text-white", !isActive && "opacity-0 group-hover:opacity-100")}
               onMouseDown={(e) => e.stopPropagation()}
-              onClick={() => closeTab(t.id)}
+              onClick={() => void closeTabsConfirmed([t.id])}
             >
               <X size={11} />
             </button>
@@ -221,8 +234,8 @@ export function TabStrip() {
         </div>
       )}
       <NewTabMenu>
-        <button aria-label="New tab" title="New tab" className="mb-[3px] ml-0.5 flex h-[22px] w-[24px] shrink-0 items-center justify-center rounded-[2px] text-fg-2 hover:bg-hover hover:text-fg data-[state=open]:bg-hover">
-          <Plus size={14} />
+        <button aria-label="New tab" title="New tab" className="qtab qtab-new mb-[4px] flex h-[18px] w-[24px] shrink-0 items-center justify-center text-fg">
+          <Plus size={13} strokeWidth={3} />
         </button>
       </NewTabMenu>
       {focusMode && (
@@ -286,7 +299,23 @@ function SessionChip({ c }: { c: ConnectionProfile }) {
 }
 
 /** Home screen: start a terminal, recover the last sessions, find a session, recent sessions. */
+function ThemePreview({ light }: { light: boolean }) {
+  return <div className="relative flex h-[98px] overflow-hidden text-left text-[4px]" style={{background:light?"#fff":"#202020",color:light?"#222":"#eee"}} aria-hidden>
+    <div className="absolute inset-x-0 top-0 h-[23px] border-b border-black/20 px-1 pt-0.5" style={{background:light?"#eee":"#333"}}>
+      Terminal Sessions View Split Tools Settings Macros Help
+      <div className="mt-1 flex gap-[5px]">{["session","servers","tools","sessions","display","split","multiexec","tunnels","linux","containers","remote","settings"].map(id=><AppIcon key={id} id={id} size={7}/>)}</div>
+    </div>
+    <div className="mt-[23px] w-[44px] border-r border-current/20 p-1 leading-[9px]">⭐ Sessions<br/>Quick connect<br/>▾ User sessions<br/> ▸ Servers<br/> ▸ Local</div>
+    <div className="mt-[23px] flex flex-1 flex-col items-center justify-center gap-1">
+      <div className="flex items-center gap-1 text-[8px]"><img src="/logo.png" alt="" width="13"/>Qubit</div>
+      <span className="border border-current/30 px-2 py-0.5">Start local terminal</span>
+      <span className="w-20 border border-current/20 px-1">Find existing session…</span>
+    </div>
+  </div>;
+}
+
 function Home() {
+  const appearance = useApp(s => s.settings.appearance);
   const shells = useApp((s) => s.shells);
   const connections = useApp((s) => s.connections);
   const lastSessions = useApp((s) => s.lastSessions);
@@ -309,34 +338,27 @@ function Home() {
   return (
     <div className="scroll-thin flex h-full flex-col items-center overflow-y-auto px-6">
       <div className="flex w-full max-w-[680px] flex-1 flex-col items-center justify-center py-10">
-        <div className="mb-7 flex items-center gap-3">
-          <img src="/logo.png" alt="" className="h-12 w-12" />
-          <div>
-            <div className="text-[26px] font-light leading-none tracking-tight text-fg">Qubit</div>
-            <div className="mt-1 text-[12px] text-muted">Terminal · SSH · SFTP · Tunnels · Network tools</div>
+        <div className="mb-5 flex items-center gap-5 text-[34px] font-normal leading-none text-fg">
+          <img src="/logo.png" alt="" className="h-16 w-16" /> Qubit
+        </div>
+        <div className="flex w-full max-w-[482px] justify-between gap-3">
+          <button className="home-action w-[201px]" onClick={() => def ? openTab({type:"local",shellId:def.id}) : useApp.getState().setView("local")} title={def?.name}>
+            <CirclePlus size={16} fill="#43ae51" color="white"/>Start local terminal
+          </button>
+          <button className="home-action w-[185px]" onClick={() => useApp.getState().setNewSession(true)}><Monitor size={16} color="#38a7de"/>New session</button>
+        </div>
+        <section className="mt-[19px] w-full max-w-[542px] bg-raised pt-1.5 pb-3 text-center text-[16px]">
+          <h2>Select your favorite theme</h2>
+          <div className="mt-2 flex justify-around">
+            {(["light","dark"] as const).map(theme => (
+              <button key={theme} aria-pressed={theme === appearance} className="w-[184px] max-w-[46%] capitalize" onClick={() => useApp.getState().setSettings({appearance:theme,terminalTheme:theme})}>
+                <div className={clsx("mb-1 border-2 hover:border-accent",appearance===theme?"border-[#80a9e2]":"border-border-strong")}><ThemePreview light={theme==="light"}/></div>{theme}
+              </button>
+            ))}
           </div>
-        </div>
-
-        <div className="flex gap-2">
-          <Button
-            className="h-[30px] min-w-[190px]"
-            icon={<Play size={13} className="fill-ok text-ok" />}
-            onClick={() => openTab({ type: "local", shellId: def?.id })}
-            title={def ? `${def.name} — ${def.program}` : undefined}
-          >
-            Start local terminal
-          </Button>
-          <Button
-            className="h-[30px] min-w-[190px]"
-            icon={<RotateCcw size={13} className="text-info" />}
-            disabled={lastSessions.length === 0}
-            title={lastSessions.length ? `Reopen ${lastSessions.length} session${lastSessions.length > 1 ? "s" : ""}` : "No previous sessions"}
-            onClick={recoverSessions}
-          >
-            Recover previous sessions
-          </Button>
-        </div>
-
+        </section>
+        {!!lastSessions.length && <Button className="mt-3" icon={<RotateCcw size={13}/>} onClick={recoverSessions}>Recover previous sessions</Button>}
+        {connections.length > 0 && <>
         <form
           className="relative mt-4 w-full max-w-[420px]"
           onSubmit={(e) => {
@@ -385,6 +407,7 @@ function Home() {
             </div>
           )}
         </div>
+        </>}
       </div>
     </div>
   );

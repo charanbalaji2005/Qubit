@@ -12,9 +12,17 @@ Qubit is a native desktop app built with **Rust + Tauri 2 + React/TypeScript**. 
 
 The Linux `.deb` installer is **5.2 MB** — Tauri uses the system webview, and Linux images are pulled on demand instead of bundled.
 
-## Windows download
+## Download
 
-The Windows 0.1.0-r2 download predates the classic UI. Build from source for the latest toolbar, session picker and optional local environment setup.
+Installers for **Windows** (x64, ARM64), **macOS** (Apple Silicon, Intel) and **Linux** (x64, ARM64) are attached to the [latest release](https://github.com/charanbalaji2005/Qubit/releases/latest):
+
+| Platform | Files |
+| --- | --- |
+| Windows | `*-setup.exe` (NSIS) or `*.msi` |
+| macOS | `*.dmg` (`aarch64` for Apple Silicon, `x64` for Intel) |
+| Linux | `*.AppImage`, `*.deb` (Debian/Ubuntu) or `*.rpm` (Fedora/RHEL) |
+
+Every release also has `SHA256SUMS.txt`. The builds are unsigned: on Windows choose **More info → Run anyway**, on macOS right-click the app and choose **Open** the first time.
 
 ### Classic desktop sessions
 
@@ -25,17 +33,20 @@ Remote sessions work without installing Linux. New WSL and container environment
 | Option | Local requirements |
 | --- | --- |
 | SSH and graphical SFTP | Built into Qubit |
-| SFTP, X11 | OpenSSH sftp or ssh. X11 requires an X server and SSH forwarding support. On Windows DISPLAY defaults to localhost:0.0 if unset. |
-| Serial | PuTTY Plink on Windows or picocom on Unix |
+| X11 | OpenSSH, an X server and SSH forwarding support. On Windows DISPLAY defaults to localhost:0.0 if unset. |
+| Serial | Direct 8N1 device access. Use COM3 on Windows or /dev/ttyUSB0 on Linux. |
 | Mosh | Local mosh and remote mosh-server |
-| FTP, Rlogin, Telnet | Matching local client. These protocols are unencrypted. |
-| RDP, VNC, Browser | System viewer or browser |
+| FTP | Built-in passive listing, upload and download. Files are limited to 16 MiB. |
+| Rlogin, Telnet, Raw TCP | Built-in streams. Rlogin uses an unprivileged source port and may be rejected by legacy hosts. |
+| VNC | Built-in viewer with a direct connection. No proxy is required. |
+| Browser | Dedicated Qubit webview for HTTP and HTTPS. |
+| RDP | System RDP client |
+
+FTP, Rlogin, Telnet and raw TCP are unencrypted. Use SSH/SFTP for sensitive information. Use VNC on trusted networks or through an SSH tunnel. The viewer uses [noVNC 1.7.0](https://github.com/novnc/noVNC/tree/v1.7.0) with [license notices](apps/desktop/public/licenses/noVNC/LICENSE.txt).
 
 Command-line tools must be on PATH. Qubit does not distribute MobaXterm, its plugins or its license.
 
-[Windows x64 installer](https://github.com/charanbalaji2005/Qubit/releases/download/windows-0.1.0-r2/Qubit-Setup.exe) · [SHA-256](https://github.com/charanbalaji2005/Qubit/releases/download/windows-0.1.0-r2/SHA256SUMS)
-
-The installer is unsigned. PowerShell and cmd use Windows' built-in shells. For containers, start Docker Desktop in Linux mode or start Podman. Images download on first use. To test CentOS and Fedora with Docker on a clean machine, run `cargo test -p qubit-desktop docker_distro_pty -- --ignored` after pulling both catalog images.
+PowerShell and cmd use Windows' built-in shells. For containers, start Docker Desktop in Linux mode or start Podman. Images download on first use. To test CentOS and Fedora with Docker on a clean machine, run `cargo test -p qubit-desktop docker_distro_pty -- --ignored` after pulling both catalog images.
 
 The Render blueprint serves only the download page, installer and checksum. [Deploy the static site](https://render.com/deploy?repo=https://github.com/charanbalaji2005/Qubit) after publishing the Windows release.
 
@@ -54,7 +65,7 @@ The Render blueprint serves only the download page, installer and checksum. [Dep
 | **Local Linux** | Detects WSL 2, Docker and Podman. Launch Ubuntu, Debian, Fedora, Red Hat UBI, CentOS Stream, Rocky, Alma, Oracle, Arch, Alpine, openSUSE, Kali, Amazon Linux, Nix and Gentoo as unprivileged containers with a persistent home volume — or install WSL distributions. Free; nothing runs in the cloud. |
 | **Network tools** | TCP ping, DNS (A/AAAA/MX/TXT/NS/SOA/SRV/CAA/CNAME) and reverse DNS, authorized port check, IPv4/IPv6 subnet calculator, local interfaces. |
 | **Interface** | Dark desktop layout: menu bar, toolbar, side panel with Sessions / SFTP / Tools / Macros / Monitor tabs, numbered session tabs and a Home tab with quick connect and session recovery. Flat colour-coded icons; tab icons that follow the OS each server reports; session banner built from real system data; Session settings dialog (SSH, shell, WSL, Linux container, RDP, VNC); live remote-monitoring status bar; notifications; focus mode. |
-| **Remote desktops** | RDP and VNC hosts open in the system client (Remote Desktop Connection, Screen Sharing, FreeRDP, Remmina, TigerVNC) and are remembered for one-click access. |
+| **Remote desktops** | VNC opens in Qubit. RDP opens in the system client. Both remember recent destinations. |
 | **Containers** | Docker/Podman container list with start, stop, restart and an interactive shell tab. |
 | **Organisation** | Saved connections with folders, tags, favorites, environment labels (production/staging/dev/research), `~/.ssh/config` import, copyable `ssh` commands (never containing secrets), command palette (<kbd>Ctrl</kbd>+<kbd>K</kbd>). |
 | **Security** | Passwords and passphrases live only in the OS keychain (Windows Credential Manager, macOS Keychain, Secret Service). SQLite stores references, never secrets. Audit log of connections, transfers, deletions, tunnels and broadcasts. Least-privilege Tauri capabilities and a strict CSP. |
@@ -109,4 +120,4 @@ More: [Architecture](docs/ARCHITECTURE.md) · [Roadmap & feature matrix](docs/RO
 
 ## License
 
-Apache-2.0 (see [LICENSE](LICENSE)). [Distribution icons](apps/desktop/public/distro-logos/README.md) come from Simple Icons. Names and logos belong to their respective owners.
+Apache-2.0 (see [LICENSE](LICENSE)). [Distribution icons](apps/desktop/public/distro-logos/README.md) come from Simple Icons. Names and logos belong to their respective owners. The penguin in the Qubit app icon is based on Tux by Larry Ewing, drawn with The GIMP.

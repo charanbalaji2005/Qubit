@@ -12,6 +12,7 @@ use tokio::sync::oneshot;
 use tokio_util::sync::CancellationToken;
 
 pub enum Session {
+    Stream(crate::stream::Input),
     Local(Arc<PtySession>),
     Ssh {
         shell: ShellHandle,

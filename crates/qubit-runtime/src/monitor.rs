@@ -131,7 +131,12 @@ pub struct SystemSummary {
     pub uptime_secs: u64,
     pub cpu_count: usize,
     pub mem_total_bytes: u64,
+    /// An SSH agent is reachable (`SSH_AUTH_SOCK`, or the Windows OpenSSH agent pipe).
     pub ssh_agent: bool,
+    /// `DISPLAY` from the environment, if set.
+    pub display: Option<String>,
+    /// Something accepts X11 connections on display 0 (TCP port 6000 on this computer).
+    pub x_server: bool,
 }
 
 /// Facts about this computer for the session banner. All values are read
@@ -151,8 +156,45 @@ pub fn system_summary() -> SystemSummary {
             .map(|n| n.get())
             .unwrap_or(1),
         mem_total_bytes: sys.total_memory(),
-        ssh_agent: std::env::var_os("SSH_AUTH_SOCK").is_some() || cfg!(windows),
+        ssh_agent: ssh_agent_available(),
+        display: std::env::var("DISPLAY")
+            .ok()
+            .filter(|d| !d.trim().is_empty()),
+        x_server: x_server_listening(),
     }
+}
+
+fn ssh_agent_available() -> bool {
+    if let Some(sock) = std::env::var_os("SSH_AUTH_SOCK") {
+        if std::path::Path::new(&sock).exists() {
+            return true;
+        }
+    }
+    windows_agent_pipe()
+}
+
+/// Lists named pipes instead of opening the agent pipe, so the check never
+/// takes a connection from the agent.
+#[cfg(windows)]
+fn windows_agent_pipe() -> bool {
+    std::fs::read_dir(r"\\.\pipe\")
+        .map(|dir| {
+            dir.flatten()
+                .any(|e| e.file_name().eq_ignore_ascii_case("openssh-ssh-agent"))
+        })
+        .unwrap_or(false)
+}
+
+#[cfg(not(windows))]
+fn windows_agent_pipe() -> bool {
+    false
+}
+
+/// Loopback connects are refused at once when nothing listens, so the short
+/// timeout only matters if a firewall silently drops the packet.
+fn x_server_listening() -> bool {
+    let addr = std::net::SocketAddr::from(([127, 0, 0, 1], 6000));
+    std::net::TcpStream::connect_timeout(&addr, std::time::Duration::from_millis(150)).is_ok()
 }
 
 #[cfg(test)]

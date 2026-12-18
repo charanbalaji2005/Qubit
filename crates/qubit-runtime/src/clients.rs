@@ -10,6 +10,9 @@ pub struct Client {
 }
 
 impl Client {
+    pub fn validate(&self) -> Result<(), String> {
+        self.command().map(|_| ())
+    }
     fn command(&self) -> Result<(&'static str, Vec<String>), String> {
         let Self {
             protocol,
@@ -75,6 +78,7 @@ impl Client {
             format!("{user}@{target}")
         };
         Ok(match protocol.as_str() {
+            "raw" => ("raw", vec![]),
             "telnet" => ("telnet", vec![host.clone(), n]),
             "ftp" if cfg!(windows) => ("ftp", vec![host.clone()]),
             "ftp" => ("ftp", vec![host.clone(), n]),
@@ -88,7 +92,10 @@ impl Client {
                     vec!["-l".into(), user.clone(), host.clone()]
                 },
             ),
-            "x11" => ("ssh", vec!["-X".into(), "-p".into(), n, login]),
+            // Trusted forwarding (-Y): untrusted -X needs a local `xauth`
+            // program to mint a cookie, which Windows does not have, so -X
+            // silently leaves DISPLAY unset on the server.
+            "x11" => ("ssh", vec!["-Y".into(), "-p".into(), n, login]),
             _ => return Err("Unsupported session type".into()),
         })
     }

@@ -9,7 +9,8 @@ import { Unicode11Addon } from "@xterm/addon-unicode11";
 import { WebLinksAddon } from "@xterm/addon-web-links";
 import { WebglAddon } from "@xterm/addon-webgl";
 import { Terminal, type ITheme } from "@xterm/xterm";
-import { api, isApiError, type TermMsg } from "./api";
+import { api, isApiError, type OpenSpec, type TermMsg } from "./api";
+import { ABOUT_URI, HELP_URI, renderBanner } from "./banner";
 import { decodeBase64 } from "./format";
 import { paneIds } from "./layout";
 import { useApp } from "../store/app";
@@ -83,6 +84,14 @@ async function guardedPaste(paneId: string, text: string) {
   e.term.paste(text);
 }
 
+/** Open a terminal link on Ctrl/Cmd+click; plain clicks keep selecting text. */
+export function activateLink(ev: MouseEvent, uri: string) {
+  if (!(ev.ctrlKey || ev.metaKey)) return;
+  if (uri === HELP_URI) useApp.getState().setHelpDialog("shortcuts");
+  else if (uri === ABOUT_URI) useApp.getState().setHelpDialog("about");
+  else if (/^https?:\/\//i.test(uri)) openUrl(uri).catch(() => {});
+}
+
 export function ensureTerminal(paneId: string): Entry {
   const existing = entries.get(paneId);
   if (existing) return existing;
@@ -101,6 +110,9 @@ export function ensureTerminal(paneId: string): Entry {
     theme: theme(),
     macOptionIsMeta: true,
     rightClickSelectsWord: false,
+    // OSC 8 links (the banner's help/website links, and programs that print
+    // hyperlinks). Like plain URLs they open on Ctrl/Cmd+click only.
+    linkHandler: { activate: (ev, uri) => activateLink(ev, uri), allowNonHttpProtocols: true },
   });
   const fit = new FitAddon();
   const search = new SearchAddon();
@@ -109,7 +121,7 @@ export function ensureTerminal(paneId: string): Entry {
   const uni = new Unicode11Addon();
   term.loadAddon(uni);
   term.unicode.activeVersion = "11";
-  term.loadAddon(new WebLinksAddon((_e, uri) => openUrl(uri).catch(() => {})));
+  term.loadAddon(new WebLinksAddon((ev, uri) => activateLink(ev, uri)));
   term.open(host);
 
 
@@ -192,43 +204,28 @@ function markActivity(paneId: string) {
   if (!visible) s.updatePane(paneId, { activity: true });
 }
 
-const pad = (t: string, n: number) => (t.length > n ? t.slice(0, n - 1) + "…" : t + " ".repeat(n - t.length));
-const center = (t: string, n: number) => {
-  const s = t.length > n ? t.slice(0, n) : t;
-  const left = Math.floor((n - s.length) / 2);
-  return " ".repeat(left) + s + " ".repeat(n - s.length - left);
-};
+let appVersion: Promise<string | null> | null = null;
 
 /**
- * Welcome box for local sessions. Every value is read from the system at open
- * time; nothing is invented.
+ * Welcome box for local and WSL sessions. Every value is read from the system
+ * at open time; nothing is invented.
  */
-async function writeBanner(e: Entry, title: string) {
+async function writeBanner(e: Entry, pane: { title: string; spec: OpenSpec }) {
   try {
-    const s = await api.systemSummary();
-    const up = s.uptimeSecs >= 3600 ? `${Math.floor(s.uptimeSecs / 3600)}h ${Math.floor((s.uptimeSecs % 3600) / 60)}m` : `${Math.floor(s.uptimeSecs / 60)} min`;
-    // Kept narrow (box = w + 4 columns) so it does not wrap when the pane is
-    // later split in half.
-    const w = Math.min(56, Math.max(40, e.term.cols - 6));
-    const B = "\x1b[38;5;245m";
-    const R = "\x1b[0m";
-    const row = (text: string, style = "") => `${B}│${R} ${style}${pad(text, w)}${R} ${B}│${R}`;
-    const item = (label: string, value: string, color = "\x1b[38;5;39m") =>
-      `${B}│${R} \x1b[38;5;214m➤${R} ${pad(label, 10)}${color}${pad(value, w - 12)}${R} ${B}│${R}`;
-    const out: string[] = [];
-    out.push(`${B}┌${"─".repeat(w + 2)}┐${R}`);
-    out.push(row(center("• Qubit Terminal •", w), "\x1b[1;38;5;255m"));
-    out.push(row(center("(SSH client, SFTP, tunnels and network tools)", w), "\x1b[38;5;250m"));
-    out.push(row(""));
-    out.push(item("Session", title, "\x1b[38;5;255m"));
-    out.push(item("System", s.os ?? "unknown"));
-    out.push(item("Kernel", s.kernel ?? "unknown"));
-    out.push(item("User", `${s.username ?? "?"}@${s.hostname ?? "?"}`));
-    out.push(item("Uptime", up));
-    out.push(item("SSH agent", s.sshAgent ? "running" : "not running", s.sshAgent ? "\x1b[32m" : "\x1b[38;5;244m"));
-    out.push(item("Tunnels", `${s.activeTunnels} active`));
-    out.push(`${B}└${"─".repeat(w + 2)}┘${R}`);
-    e.term.write("\r\n" + out.join("\r\n") + "\r\n\r\n");
+    appVersion ??= api.appInfo().then((i) => i.version, () => null);
+    const [s, version] = await Promise.all([api.systemSummary(), appVersion]);
+    const spec = pane.spec;
+    const shells = useApp.getState().shells;
+    const shell = spec.type === "local" ? (shells.find((x) => x.id === spec.shellId) ?? shells.find((x) => x.isDefault)) : undefined;
+    const lines = renderBanner({
+      version,
+      kind: spec.type === "wsl" ? "wsl" : "local",
+      shell: pane.title,
+      program: shell?.program.split(/[\\/]/).pop() ?? null,
+      distro: spec.type === "wsl" ? spec.name : undefined,
+      ...s,
+    }, e.term.cols);
+    e.term.write("\r\n" + lines.join("\r\n") + "\r\n\r\n");
     return s.os;
   } catch {
     return null;
@@ -247,9 +244,10 @@ export async function openSession(paneId: string) {
   const cols = e.term.cols || 120;
   const rows = e.term.rows || 32;
   if (attempt > 0) e.term.write("\r\n");
-  if (attempt === 0 && pane.spec.type === "local" && s.settings.banner) {
-    const os = await writeBanner(e, pane.title);
-    if (os) useApp.getState().updatePane(paneId, { os });
+  const bannered = pane.spec.type === "local" || (pane.spec.type === "wsl" && !pane.spec.install);
+  if (attempt === 0 && bannered && s.settings.banner) {
+    const os = await writeBanner(e, pane);
+    if (os && pane.spec.type === "local") useApp.getState().updatePane(paneId, { os });
   }
   if (pane.spec.type === "ssh" && !pane.spec.shareSessionId) {
     const p = pane.spec.profile;

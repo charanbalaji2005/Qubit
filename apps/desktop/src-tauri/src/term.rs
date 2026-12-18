@@ -153,7 +153,7 @@ pub fn term_open_local(
 }
 
 #[tauri::command]
-pub fn term_open_client(
+pub async fn term_open_client(
     app: AppHandle,
     state: State<'_, AppState>,
     client: qubit_runtime::clients::Client,
@@ -161,6 +161,22 @@ pub fn term_open_client(
     rows: u16,
     channel: Channel<TermMsg>,
 ) -> ApiResult<OpenedSession> {
+    if matches!(
+        client.protocol.as_str(),
+        "serial" | "telnet" | "rlogin" | "raw"
+    ) {
+        let (input, rx) = crate::stream::open(&client)
+            .await
+            .map_err(ApiError::invalid)?;
+        let id = uuid::Uuid::new_v4().to_string();
+        lock(&state.sessions).insert(id.clone(), Session::Stream(input));
+        pump(app, id.clone(), rx, channel);
+        return Ok(OpenedSession {
+            session_id: id,
+            title: format!("{} · {}", client.protocol.to_uppercase(), client.host),
+            kind: "stream".into(),
+        });
+    }
     let (program, args) = client.resolve().map_err(ApiError::invalid)?;
     let mut spec = SpawnSpec {
         program,
@@ -554,6 +570,21 @@ pub async fn term_open_ssh_shared(
 }
 
 #[tauri::command]
+pub async fn stream_write(
+    state: State<'_, AppState>,
+    session_id: String,
+    bytes: Vec<u8>,
+) -> ApiResult<()> {
+    let tx = match lock(&state.sessions).get(&session_id) {
+        Some(Session::Stream(input)) => input.clone(),
+        _ => return Err(ApiError::invalid("No active stream")),
+    };
+    tx.send(bytes)
+        .await
+        .map_err(|_| ApiError::invalid("Connection closed"))
+}
+
+#[tauri::command]
 pub async fn term_write(
     state: State<'_, AppState>,
     session_id: String,
@@ -563,6 +594,11 @@ pub async fn term_write(
         let s = lock(&state.sessions);
         match s.get(&session_id) {
             Some(Session::Local(p)) => Err(p.clone()),
+            Some(Session::Stream(input)) => {
+                return input
+                    .try_send(data.into_bytes())
+                    .map_err(|e| ApiError::new("stream", e.to_string()))
+            }
             Some(Session::Ssh { shell, .. }) => Ok(shell.clone()),
             None => return Err(ApiError::new("closed", "session is closed")),
         }
@@ -599,6 +635,7 @@ pub async fn term_resize(
                 None
             }
             Some(Session::Ssh { shell, .. }) => Some(shell.clone()),
+            Some(Session::Stream(_)) => None,
             None => None,
         }
     };
@@ -613,6 +650,7 @@ pub async fn term_close(state: State<'_, AppState>, session_id: String) -> ApiRe
     let s = lock(&state.sessions).remove(&session_id);
     match s {
         Some(Session::Local(p)) => p.kill(),
+        Some(Session::Stream(input)) => drop(input),
         Some(Session::Ssh { shell, client }) => {
             shell.close().await;
             // Other tabs may share nothing with this client; disconnect it.

@@ -21,7 +21,7 @@ export function RemoteView() {
         <ViewHeader
           icon="remote"
           title="Remote desktops"
-          subtitle="RDP and VNC sessions, opened in your system's remote desktop client."
+          subtitle="VNC opens inside Qubit. RDP opens in your system client."
           actions={
             <>
               <Button icon={<Plus size={13} />} onClick={() => setRemoteDialog({ protocol: "vnc" })}>New VNC…</Button>
@@ -45,7 +45,7 @@ export function RemoteView() {
             </div>
           )}
         </Section>
-        <p className="text-[11.5px] text-muted">An embedded RDP/VNC viewer is planned; today Qubit hands sessions to Remote Desktop Connection, Screen Sharing, FreeRDP, Remmina or TigerVNC.</p>
+        <p className="text-[11.5px] text-muted">VNC uses the embedded noVNC viewer. Use an SSH tunnel for untrusted networks.</p>
       </div>
     </div>
   );

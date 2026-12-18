@@ -75,6 +75,9 @@ export function SettingsDialog() {
               <Row label="Open the SFTP browser after SSH login" hint="Switches the side panel to the remote file browser of the new session">
                 <Check checked={settings.followSftp} onChange={(v) => setSettings({ followSftp: v })} ariaLabel="Open the SFTP browser after SSH login" />
               </Row>
+              <Row label="Confirm before closing running sessions" hint="Ask before a tab or the window is closed while its sessions are still running">
+                <Check checked={settings.confirmClose} onChange={(v) => setSettings({ confirmClose: v })} ariaLabel="Confirm before closing running sessions" />
+              </Row>
             </Section>
             <Section title="Performance">
               <Row label="Low-resource mode" hint="Turns off animations and GPU rendering for new terminals, and slows background polling">
@@ -107,7 +110,7 @@ export function SettingsDialog() {
               </Row>
             </Section>
             <Section title="Behaviour">
-              <Row label="Session banner" hint="Show system information (OS, kernel, user, agent, tunnels) when a local terminal opens">
+              <Row label="Session banner" hint="Show system information (shell, OS, user, SSH agent, tunnels, X display) when a local or WSL terminal opens">
                 <Check checked={settings.banner} onChange={(v) => setSettings({ banner: v })} ariaLabel="Session banner" />
               </Row>
               <Row label="Scrollback lines" hint="Applies to new terminals">

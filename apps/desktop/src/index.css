@@ -41,6 +41,33 @@
 
 html, body, #root { height: 100%; }
 html { color-scheme: dark; }
+html[data-theme="light"] {
+  color-scheme: light;
+  --color-titlebar:#fafafa; --color-bg:#fff; --color-panel:#f6f6f7;
+  --color-chrome:#ededee; --color-raised:#f3f3f3; --color-hover:#dceafa;
+  --color-select:#cce5ff; --color-border:#d5d5d7; --color-border-strong:#a4a4a9;
+  --color-fg:#202124; --color-fg-2:#36383d; --color-muted:#51555a; --color-faint:#646971;
+  --color-info:#075eb3; --color-ok:#187330; --color-bad:#b22028; --color-warn:#855400;
+}
+html[data-theme="light"] :is(input,textarea,select) { background-color:white; color:#202124 }
+.home-action {
+  display:flex; align-items:center; justify-content:center; gap:9px; height:34px;
+  border:1px solid var(--color-border-strong); background:var(--color-raised);
+}
+.home-action:hover,.home-action:focus-visible { border-color:#95b6f0; background:var(--color-hover) }
+
+/* Slanted (trapezoid) tabs in the tab strip: the shape is drawn by ::before so
+   the tab's content stays upright and clickable. */
+.qtab { position:relative; z-index:0; margin:0 5px; background:transparent !important; border-color:transparent !important }
+.qtab::before {
+  content:""; position:absolute; inset:0 -5px; z-index:-1;
+  border:1px solid transparent; border-bottom:0; border-radius:4px 4px 0 0;
+  transform:perspective(24px) rotateX(3deg); transform-origin:bottom;
+}
+.qtab:hover::before { background:var(--color-raised); border-color:var(--color-border) }
+.qtab[aria-selected="true"]::before { background:var(--color-bg); border-color:var(--color-border-strong) }
+.qtab-new::before { background:var(--color-raised); border-color:var(--color-border-strong) }
+.qtab-new:hover::before, .qtab-new[data-state="open"]::before { background:var(--color-hover); border-color:#95b6f0 }
 body {
   margin: 0;
   font-family: var(--font-sans);

@@ -5,11 +5,42 @@
 mod data;
 mod error;
 mod files;
+mod ftp;
 mod state;
+mod stream;
 mod term;
 mod tools;
 
 use tauri::Manager;
+
+fn web_destination(url: &tauri::Url) -> bool {
+    matches!(url.scheme(), "https" | "http")
+        && url.username().is_empty()
+        && url.password().is_none()
+        && url
+            .host_str()
+            .is_some_and(|h| h != "tauri.localhost" && h != "ipc.localhost")
+}
+
+#[tauri::command]
+async fn web_session(app: tauri::AppHandle, address: String) -> Result<(), String> {
+    let url = tauri::Url::parse(&address).map_err(|e| e.to_string())?;
+    if !web_destination(&url) {
+        return Err("Enter an HTTP or HTTPS address without credentials".into());
+    }
+    let title = format!("Qubit · {}", url.host_str().unwrap_or_default());
+    tauri::WebviewWindowBuilder::new(
+        &app,
+        format!("web-{}", uuid::Uuid::new_v4()),
+        tauri::WebviewUrl::External(url),
+    )
+    .title(title)
+    .inner_size(1100., 760.)
+    .on_navigation(web_destination)
+    .build()
+    .map_err(|e| e.to_string())?;
+    Ok(())
+}
 
 pub fn run() {
     tracing_subscriber::fmt()
@@ -23,7 +54,12 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
-            let dir = app.path().app_data_dir()?;
+            // QUBIT_DATA_DIR keeps sessions, settings and known hosts in a
+            // chosen folder (portable installs, separate test profiles).
+            let dir = match std::env::var_os("QUBIT_DATA_DIR").filter(|d| !d.is_empty()) {
+                Some(d) => std::path::PathBuf::from(d),
+                None => app.path().app_data_dir()?,
+            };
             let state = state::AppState::new(dir)
                 .map_err(|e| -> Box<dyn std::error::Error> { e.into() })?;
             app.manage(state);
@@ -31,6 +67,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             data::app_info,
+            web_session,
+            ftp::ftp_transfer,
             data::connections_list,
             data::connection_save,
             data::connection_delete,
@@ -52,6 +90,7 @@ pub fn run() {
             term::shells_list,
             term::term_open_local,
             term::term_open_client,
+            term::stream_write,
             term::term_open_linux,
             term::term_open_container,
             term::term_open_wsl,

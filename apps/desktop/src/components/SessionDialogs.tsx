@@ -1,7 +1,7 @@
 // "Session settings" dialog (pick a session type, fill its basic settings) and
 // the RDP/VNC launcher.
 import clsx from "clsx";
-import { openUrl } from "@tauri-apps/plugin-opener";
+import { invoke } from "@tauri-apps/api/core";
 import { Box, Cable, FolderSync, FolderLock, Globe, Layers, Monitor, MonitorSmartphone, Radio, Server, SquareTerminal, Terminal, Unplug, X, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, errorMessage, newProfile } from "../lib/api";
@@ -26,8 +26,12 @@ export async function loadRemoteBookmarks(): Promise<RemoteBookmark[]> {
 export async function launchRemote(b: Omit<RemoteBookmark, "at">) {
   const { toast } = useApp.getState();
   try {
-    const r = await api.remoteDesktop(b.protocol, b.host, b.port, b.username);
-    toast("success", `Opened ${b.host} in ${r.client}`);
+    if(b.protocol==="vnc"){
+      window.dispatchEvent(new CustomEvent("qubit:vnc",{detail:b}));
+    }else{
+      const r = await api.remoteDesktop(b.protocol, b.host, b.port, b.username);
+      toast("success", `Opened ${b.host} in ${r.client}`);
+    }
     const list = (await loadRemoteBookmarks()).filter((x) => !(x.protocol === b.protocol && x.host === b.host && x.port === b.port));
     await api.setSetting("remote.recent", [{ ...b, at: Date.now() / 1000 }, ...list].slice(0, 20));
     window.dispatchEvent(new Event("qubit:remote-changed"));
@@ -47,7 +51,7 @@ function RemoteFields({ protocol, host, port, user, setHost, setPort, setUser, a
     <div className="grid grid-cols-6 gap-x-3 gap-y-2.5">
       <Field label="Remote host *" className="col-span-4"><Input autoFocus={autoFocus} value={host} placeholder="10.0.0.20 or desktop.example.com" onChange={(e) => setHost(e.target.value)} /></Field>
       <Field label="Port" className="col-span-2"><Input type="number" value={port} placeholder={String(def)} onChange={(e) => setPort(e.target.value)} /></Field>
-      <Field label="Username (optional)" className="col-span-4" hint="The password is typed in the remote desktop client; Qubit never stores it.">
+      <Field label="Username (optional)" className="col-span-4" hint={protocol==="vnc"?"VNC opens in Qubit. Use a trusted network or SSH tunnel.":"RDP uses your system client."}>
         <Input value={user} onChange={(e) => setUser(e.target.value)} />
       </Field>
     </div>
@@ -105,7 +109,7 @@ export function RemoteDesktopDialog() {
           <RemoteFields protocol={protocol} host={host} port={port} user={user} setHost={setHost} setPort={setPort} setUser={setUser} autoFocus />
         </Section>
         <p className="mt-3 text-[11.5px] text-muted">
-          Opens in your system's remote desktop client (Remote Desktop Connection, Screen Sharing, FreeRDP, Remmina, TigerVNC). To reach a desktop on a private network, create an SSH tunnel to port {protocol === "rdp" ? 3389 : 5900} under Tunneling and connect to 127.0.0.1.
+          To reach a private desktop, create an SSH tunnel to port {protocol === "rdp" ? 3389 : 5900} under Tunneling and connect to 127.0.0.1.
         </p>
         <button type="submit" className="hidden" />
       </form>
@@ -114,11 +118,12 @@ export function RemoteDesktopDialog() {
 }
 
 const clients = {
-  sftp: ["SFTP", 22, "Interactive OpenSSH file transfer. Use SSH for the graphical file panel."],
-  ftp: ["FTP", 21, "Uses the system FTP client on port 21. Traffic and credentials are unencrypted."],
-  telnet: ["Telnet", 23, "Requires a Telnet client. Traffic and credentials are unencrypted."],
-  rlogin: ["Rlogin", 513, "Requires rlogin. This legacy protocol is unencrypted."],
-  serial: ["Serial", 9600, "Use COM3 on Windows with PuTTY Plink, or /dev/ttyUSB0 on Linux with picocom. 8 data bits, no parity, 1 stop bit."],
+  sftp: ["SFTP", 22, "Open the file browser using Qubit’s built-in SSH connection."],
+  ftp: ["FTP", 21, "Built-in passive file transfer. FTP traffic and credentials are unencrypted."],
+  telnet: ["Telnet", 23, "Built-in Telnet session. Traffic and credentials are unencrypted."],
+  raw: ["Raw TCP", 23, "Open a direct text connection without Telnet negotiation or encryption."],
+  rlogin: ["Rlogin", 513, "Unencrypted login. Servers requiring a privileged source port may reject this session."],
+  serial: ["Serial", 9600, "Connect directly to COM3 on Windows or /dev/ttyUSB0 on Linux. 8 data bits, no parity, 1 stop bit."],
   mosh: ["Mosh", 22, "Requires mosh locally and mosh-server on the destination. Enter the SSH port."],
   x11: ["X11", 22, "OpenSSH with X11 forwarding. Start a local X server and configure DISPLAY before launching Qubit."],
 } as const;
@@ -155,7 +160,7 @@ export function NewSessionDialog() {
   if (!open) return null;
 
   const isWin = runtime?.os === "windows";
-  const clientIcons: Record<ClientId, LucideIcon> = { serial: Cable, mosh: Radio, x11: X, ftp: FolderSync, sftp: FolderLock, telnet: Terminal, rlogin: Unplug };
+  const clientIcons: Record<ClientId, LucideIcon> = { serial: Cable, mosh: Radio, x11: X, ftp: FolderSync, sftp: FolderLock, telnet: Terminal, rlogin: Unplug, raw: Cable };
   const kinds: Kind[] = [
     { id: "ssh", label: "SSH", icon: Server, color: PALETTE.green },
     { id: "local", label: "Shell", icon: SquareTerminal, color: PALETTE.slate },
@@ -170,7 +175,7 @@ export function NewSessionDialog() {
     })),
   ];
   const client = Object.hasOwn(clients, kind) ? clients[kind as ClientId] : null;
-  const fixed = kind === "ftp" || kind === "rlogin";
+  const fixed = kind === "rlogin";
   const login = ["mosh","rlogin","x11","sftp"].includes(kind);
   const close = () => setNewSession(false);
   const selectedShell = shellId ?? shells.find((s) => s.isDefault)?.id ?? shells[0]?.id ?? null;
@@ -189,6 +194,16 @@ export function NewSessionDialog() {
       if (!host.trim() || !Number.isInteger(value) || value < (kind === "serial" ? 50 : 1) || value > (kind === "serial" ? 4000000 : 65535))
         return toast("error", "Check the destination and port or baud rate.");
       close();
+      if(kind==="ftp"){
+        window.dispatchEvent(new CustomEvent("qubit:ftp",{detail:{host:host.trim(),port:value}}));
+        return;
+      }
+      if (kind === "sftp") {
+        const username = rUser.trim() || "root";
+        openTab({type:"ssh",profile:newProfile({name:"SFTP · "+host.trim(),host:host.trim(),username,port:value,auth:"password"})});
+        useApp.getState().setSideTab("sftp");
+        return;
+      }
       openTab({ type: "client", protocol: kind, host: host.trim(), port: value, user: login ? rUser.trim() : "" });
       return;
     }
@@ -197,7 +212,7 @@ export function NewSessionDialog() {
         try {
           const url = new URL(host.includes("://") ? host.trim() : "https://" + host.trim());
           if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) throw new Error();
-          await openUrl(url.href);
+          await invoke("web_session",{address:url.href});
           close();
         } catch { toast("error", "Enter an HTTP or HTTPS address without embedded credentials."); }
         return;
@@ -264,7 +279,7 @@ export function NewSessionDialog() {
         </>
       }
     >
-      <div className="mb-3 grid grid-cols-7 gap-0.5 border-b border-border pb-3 min-[980px]:grid-cols-14">
+      <div className="mb-3 grid grid-cols-5 gap-0.5 border-b border-border pb-3 min-[980px]:grid-cols-15">
         {kinds.map((k) => {
           const Icon = k.icon;
           const on = kind === k.id;
@@ -309,7 +324,7 @@ export function NewSessionDialog() {
         )}
 
         {kind === "browser" && (
-          <Section title="Open in the system browser">
+          <Section title="Open in a Qubit web window">
             <Field label="Web address"><Input autoFocus placeholder="https://example.com" value={host} onChange={e => setHost(e.target.value)} /></Field>
           </Section>
         )}

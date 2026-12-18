@@ -47,6 +47,7 @@ export interface Toast {
 
 export interface Settings {
   terminalTheme: "light" | "dark";
+  appearance: "light" | "dark";
   fontSize: number;
   lowResource: boolean;
   metricsInterval: number;
@@ -56,10 +57,13 @@ export interface Settings {
   banner: boolean;
   /** Switch the side panel to the SFTP browser when an SSH session logs in. */
   followSftp: boolean;
+  /** Ask before closing tabs or the window while sessions are still running. */
+  confirmClose: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   terminalTheme: "dark",
+  appearance: "dark",
   fontSize: 13,
   lowResource: false,
   metricsInterval: 3,
@@ -68,6 +72,7 @@ export const DEFAULT_SETTINGS: Settings = {
   toolbar: true,
   banner: true,
   followSftp: true,
+  confirmClose: true,
 };
 
 const RECOVER_KEY = "session.last";
