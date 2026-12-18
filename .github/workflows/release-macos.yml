@@ -1,0 +1,75 @@
+name: Release (macOS)
+
+# Builds only the macOS installers and attaches them to an existing release.
+# Push a tag named macos-<release tag>, e.g. macos-v0.2.0 for release v0.2.0.
+on:
+  push:
+    tags: ["macos-v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS Apple Silicon, target: aarch64-apple-darwin }
+          - { name: macOS Intel, target: x86_64-apple-darwin }
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Release tag
+        id: rel
+        run: echo "tag=${GITHUB_REF_NAME#macos-}" >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-${{ matrix.target }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build and attach to the release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        with:
+          projectPath: apps/desktop
+          args: --target ${{ matrix.target }}
+          tagName: ${{ steps.rel.outputs.tag }}
+          releaseName: Qubit ${{ steps.rel.outputs.tag }}
+          releaseDraft: false
+      - name: Installer size gate (700 MB) and report
+        run: node scripts/check-installer-size.mjs target/${{ matrix.target }}/release/bundle --max-mb 700
+
+  checksums:
+    name: Checksums
+    needs: publish
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Refresh SHA256SUMS.txt for every installer on the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          tag="${GITHUB_REF_NAME#macos-}"
+          mkdir dl
+          gh release download "$tag" --repo "$REPO" -D dl --skip-existing
+          rm -f dl/SHA256SUMS.txt dl/*.cdx.json dl/*.spdx.json
+          (cd dl && sha256sum * > ../SHA256SUMS.txt)
+          cat SHA256SUMS.txt
+          gh release upload "$tag" --repo "$REPO" SHA256SUMS.txt --clobber

@@ -1,13 +1,33 @@
+# Render blueprint for the Qubit website (landing page and downloads).
+# Installers are not hosted here: the page links to the latest GitHub release.
 services:
   - type: web
     name: qubit-windows-download
     runtime: static
-    buildCommand: bash scripts/build-download.sh
+    buildCommand: bash scripts/build-website.sh
     staticPublishPath: ./dist
+    pullRequestPreviewsEnabled: false
+    routes:
+      # Old download links keep working.
+      - type: redirect
+        source: /Qubit-Setup.exe
+        destination: https://github.com/charanbalaji2005/Qubit/releases/latest
+      - type: redirect
+        source: /SHA256SUMS
+        destination: https://github.com/charanbalaji2005/Qubit/releases/latest
     headers:
-      - path: /Qubit-Setup.exe
-        name: Content-Disposition
-        value: attachment; filename="Qubit-Setup.exe"
       - path: /*
         name: X-Content-Type-Options
         value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=604800

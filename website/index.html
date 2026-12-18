@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Qubit — terminal, SSH and SFTP workspace for Windows, macOS and Linux</title>
+  <meta name="description" content="Qubit is a free, open-source desktop workspace for local shells, SSH, SFTP, tunnels, remote desktops and local Linux. Download for Windows, macOS and Linux.">
+  <meta name="theme-color" content="#050506">
+  <meta property="og:title" content="Qubit — every terminal and server in one window">
+  <meta property="og:description" content="Free, open-source terminal, SSH, SFTP and DevOps workspace for Windows, macOS and Linux.">
+  <meta property="og:image" content="assets/shots/split.webp">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/logo.png">
+  <link rel="preload" as="image" href="assets/shots/split.webp">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav" id="top">
+    <div class="wrap nav-in">
+      <a class="brand" href="#top" aria-label="Qubit home">
+        <img src="assets/logo.png" alt="" width="30" height="30"> Qubit
+      </a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="#features">Features</a>
+        <a href="#screens">Screenshots</a>
+        <a href="#download">Download</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <div class="nav-cta">
+        <a class="btn btn-ghost btn-sm" href="https://github.com/charanbalaji2005/Qubit" rel="noopener">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a10.9 10.9 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+          GitHub
+        </a>
+        <a class="btn btn-primary btn-sm" href="#download">Download</a>
+      </div>
+      <button class="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu"><span></span><span></span></button>
+    </div>
+    <div class="mobile-menu" id="mobile-menu" hidden>
+      <a href="#features">Features</a>
+      <a href="#screens">Screenshots</a>
+      <a href="#download">Download</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/charanbalaji2005/Qubit" rel="noopener">GitHub</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero: animated shader background -->
+    <section class="hero">
+      <canvas class="shader" aria-hidden="true"></canvas>
+      <div class="hero-veil" aria-hidden="true"></div>
+      <div class="wrap hero-in">
+        <a class="pill" href="https://github.com/charanbalaji2005/Qubit/releases/latest" rel="noopener">
+          <span class="pill-tag">New</span> <span data-version>v0.2</span> is out: new icon, slanted tabs and safer closing
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <h1>Every terminal and server<br><span class="grad">in one window.</span></h1>
+        <p class="lead">Qubit is a free, open-source workspace for local shells, SSH, SFTP, tunnels, remote desktops and local Linux. It runs on your computer, with no account.</p>
+        <div class="hero-cta">
+          <a class="btn btn-primary btn-lg" id="hero-download" href="#download">
+            <span class="os-icon" data-os-icon></span><span data-hero-label>Download Qubit</span>
+          </a>
+          <a class="btn btn-outline btn-lg" href="#download">All platforms</a>
+        </div>
+        <p class="hero-note" data-hero-note>Windows · macOS · Linux — free and open source (Apache-2.0)</p>
+      </div>
+
+      <div class="wrap hero-shot">
+        <figure class="window">
+          <div class="window-glow" aria-hidden="true"></div>
+          <img src="assets/shots/split.webp" srcset="assets/shots/split@1x.webp 1440w, assets/shots/split.webp 2880w" sizes="(min-width: 1200px) 1140px, 94vw" width="2880" height="1800" alt="Qubit with a split SSH session, the SFTP file browser on the left and live server metrics in the status bar">
+        </figure>
+      </div>
+    </section>
+
+    <!-- Platforms strip -->
+    <section class="strip" aria-label="Works with">
+      <div class="wrap">
+        <p class="strip-title">Works with the tools you already use</p>
+        <ul class="strip-list">
+          <li>OpenSSH</li><li>PowerShell</li><li>WSL 2</li><li>Docker</li><li>Podman</li><li>Bash &amp; Zsh</li><li>RDP</li><li>VNC</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Features bento -->
+    <section class="section" id="features">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">Features</span>
+          <h2>Built for the people who live in terminals</h2>
+          <p>Sessions, files, tunnels and server health stay in one window. Your keys and passwords stay on your computer.</p>
+        </div>
+
+        <div class="bento">
+          <article class="card card-wide">
+            <div class="card-text">
+              <div class="icon i-green"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></div>
+              <h3>SSH with a built-in SFTP browser</h3>
+              <p>Log in and the file panel opens on the same server. Drag files in from your computer. Downloads and uploads are checked with SHA-256, and downloads never leave half-written files.</p>
+            </div>
+            <img class="card-shot" src="assets/shots/split@1x.webp" alt="" loading="lazy" width="1440" height="900">
+          </article>
+
+          <article class="card">
+            <div class="icon i-blue"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg></div>
+            <h3>Split panes and MultiExec</h3>
+            <p>Split any tab right or down. Turn on MultiExec to type into every pane at once. Production servers in the group are flagged in red.</p>
+          </article>
+
+          <article class="card">
+            <div class="icon i-violet"><svg viewBox="0 0 24 24"><path d="M4 17c4 0 4-10 8-10s4 10 8 10"/><circle cx="4" cy="17" r="2"/><circle cx="20" cy="17" r="2"/></svg></div>
+            <h3>Tunnels</h3>
+            <p>Save local and SOCKS (dynamic) forwards, start them with one click, and watch the bytes and connections live.</p>
+          </article>
+
+          <article class="card">
+            <div class="icon i-orange"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg></div>
+            <h3>Local Linux in seconds</h3>
+            <p>Start Ubuntu, Debian, Fedora, Arch, Alpine, Kali and 9 more with WSL 2, Docker or Podman. Your home folder is kept between sessions.</p>
+          </article>
+
+          <article class="card">
+            <div class="icon i-sky"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="14" height="11" rx="2"/><rect x="12" y="9" width="10" height="11" rx="2"/></svg></div>
+            <h3>Every protocol</h3>
+            <p>SSH, local shells, WSL, Telnet, Rlogin, raw TCP, serial, Mosh, FTP, X11, RDP and a built-in VNC viewer are all in one Session dialog.</p>
+          </article>
+
+          <article class="card card-wide card-rev">
+            <div class="card-text">
+              <div class="icon i-cyan"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div>
+              <h3>Live server health</h3>
+              <p>The status bar shows CPU, memory, disk, network, latency and uptime for the server in the active tab. You don't need to install an agent on the server.</p>
+              <ul class="ticks">
+                <li>Tab icons follow the OS each server reports</li>
+                <li>Network tools: ping, DNS, port check, subnet calculator, connection doctor</li>
+                <li>Saved snippets and macros</li>
+              </ul>
+            </div>
+            <img class="card-shot" src="assets/shots/terminal@1x.webp" alt="" loading="lazy" width="1440" height="900">
+          </article>
+
+          <article class="card">
+            <div class="icon i-blue"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 15h10"/></svg></div>
+            <h3>Keyboard first</h3>
+            <p>Find any command with <kbd>Ctrl</kbd>+<kbd>K</kbd>. Open, split and close tabs from the keyboard. Light and dark themes are both built in.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stats -->
+    <section class="stats" aria-label="Qubit in numbers">
+      <div class="wrap stats-in">
+        <div><strong>~5 MB</strong><span>Windows, .deb and .rpm installers. Qubit uses the webview already on your computer</span></div>
+        <div><strong>15</strong><span>Linux distributions, one click each</span></div>
+        <div><strong>6</strong><span>builds: x64 and ARM for each OS</span></div>
+        <div><strong>0</strong><span>accounts or cloud sync needed</span></div>
+      </div>
+    </section>
+
+    <!-- Screenshot gallery -->
+    <section class="section" id="screens">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">Screenshots</span>
+          <h2>See it in action</h2>
+          <p>These are screenshots of the current release.</p>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Screenshots">
+          <button role="tab" aria-selected="true" aria-controls="shot-view" data-shot="split" data-alt="Split SSH session with the SFTP browser">SSH + SFTP</button>
+          <button role="tab" aria-selected="false" aria-controls="shot-view" data-shot="home" data-alt="Home screen with recent sessions and theme picker">Home</button>
+          <button role="tab" aria-selected="false" aria-controls="shot-view" data-shot="newsession" data-alt="Session settings dialog listing every protocol">New session</button>
+          <button role="tab" aria-selected="false" aria-controls="shot-view" data-shot="terminal" data-alt="Local PowerShell terminal with the session banner">Local terminal</button>
+          <button role="tab" aria-selected="false" aria-controls="shot-view" data-shot="split-light" data-alt="Light theme with a split SSH session">Light theme</button>
+        </div>
+        <figure class="window window-flat" id="shot-view" role="tabpanel">
+          <img id="shot-img" src="assets/shots/split.webp" srcset="assets/shots/split@1x.webp 1440w, assets/shots/split.webp 2880w" sizes="(min-width: 1200px) 1140px, 94vw" width="2880" height="1800" alt="Split SSH session with the SFTP browser" loading="lazy">
+        </figure>
+      </div>
+    </section>
+
+    <!-- Download -->
+    <section class="section" id="download">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">Download</span>
+          <h2>Get Qubit for your computer</h2>
+          <p>Free for everyone. <span data-release-line>Every build comes from the <a href="https://github.com/charanbalaji2005/Qubit/releases/latest" rel="noopener">latest GitHub release</a>.</span></p>
+        </div>
+
+        <div class="dl-grid">
+          <article class="dl" data-platform="windows">
+            <div class="dl-head">
+              <svg class="dl-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 5.1 10.4 4v7.1H3V5.1Zm0 13.8 7.4 1.1v-7H3v5.9Zm8.3 1.2L21 21.5v-8.4h-9.7v7Zm0-16.2v7.2H21V2.5l-9.7 1.4Z"/></svg>
+              <div><h3>Windows</h3><p>Windows 10 and 11</p></div>
+            </div>
+            <a class="btn btn-primary dl-main" data-asset="win-x64-exe" href="https://github.com/charanbalaji2005/Qubit/releases/latest">Download installer (x64)</a>
+            <ul class="dl-alt">
+              <li><a data-asset="win-x64-msi" href="https://github.com/charanbalaji2005/Qubit/releases/latest">MSI package (x64)</a></li>
+              <li><a data-asset="win-arm-exe" href="https://github.com/charanbalaji2005/Qubit/releases/latest">Installer for ARM64</a></li>
+              <li><a data-asset="win-arm-msi" href="https://github.com/charanbalaji2005/Qubit/releases/latest">MSI package (ARM64)</a></li>
+            </ul>
+          </article>
+
+          <article class="dl" data-platform="mac">
+            <div class="dl-head">
+              <svg class="dl-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.5 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.5.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.6-1-2.6-4.1ZM13.9 5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4Z"/></svg>
+              <div><h3>macOS</h3><p>macOS 11 Big Sur or later</p></div>
+            </div>
+            <a class="btn btn-primary dl-main" data-asset="mac-arm-dmg" href="https://github.com/charanbalaji2005/Qubit/releases/latest">Download for Apple Silicon</a>
+            <ul class="dl-alt">
+              <li><a data-asset="mac-x64-dmg" href="https://github.com/charanbalaji2005/Qubit/releases/latest">Download for Intel Macs</a></li>
+              <li class="dl-hint">On first launch, right-click the app and choose <b>Open</b>.</li>
+            </ul>
+          </article>
+
+          <article class="dl" data-platform="linux">
+            <div class="dl-head">
+              <svg class="dl-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2c-2.2 0-3.4 1.9-3.4 4.4 0 1.4.3 2.3-.5 3.6-.9 1.5-2.9 3.9-2.9 6.6 0 .5.1 1 .3 1.4-.6.4-1.5.6-1.5 1.4 0 1.2 2 1 3 1.6.9.6 1.6 1 2.5 1 1 0 1.6-.6 2.5-.6s1.4.6 2.5.6c.9 0 1.6-.4 2.5-1 1-.6 3-.4 3-1.6 0-.8-.9-1-1.5-1.4.2-.4.3-.9.3-1.4 0-2.7-2-5.1-2.9-6.6-.8-1.3-.5-2.2-.5-3.6C15.4 3.9 14.2 2 12 2Zm-1.6 4.2c.4 0 .7.5.7 1.1 0 .3-.1.5-.2.7l-.6-.2c.1-.1.1-.3.1-.5 0-.3-.1-.5-.3-.5s-.3.2-.3.5v.2l-.5-.2v-.3c0-.5.4-.8 1-.8Zm3.1 0c.6 0 1 .4 1 1 0 .1 0 .3-.1.4l-.5.1v-.4c0-.3-.2-.6-.4-.6s-.4.3-.4.6v.2l-.5-.2c0-.6.4-1.1.9-1.1ZM12 9c.8 0 2.2.6 2.2 1s-1.4 1.2-2.2 1.2-2.2-.8-2.2-1.2S11.2 9 12 9Z"/></svg>
+              <div><h3>Linux</h3><p>x64 and ARM64</p></div>
+            </div>
+            <a class="btn btn-primary dl-main" data-asset="linux-x64-appimage" href="https://github.com/charanbalaji2005/Qubit/releases/latest">Download AppImage (x64)</a>
+            <ul class="dl-alt">
+              <li><a data-asset="linux-x64-deb" href="https://github.com/charanbalaji2005/Qubit/releases/latest">.deb for Debian and Ubuntu</a></li>
+              <li><a data-asset="linux-x64-rpm" href="https://github.com/charanbalaji2005/Qubit/releases/latest">.rpm for Fedora and RHEL</a></li>
+              <li><a data-asset="linux-arm-appimage" href="https://github.com/charanbalaji2005/Qubit/releases/latest">ARM64: AppImage</a> · <a data-asset="linux-arm-deb" href="https://github.com/charanbalaji2005/Qubit/releases/latest">.deb</a> · <a data-asset="linux-arm-rpm" href="https://github.com/charanbalaji2005/Qubit/releases/latest">.rpm</a></li>
+            </ul>
+          </article>
+        </div>
+        <p class="dl-foot">The builds are not code-signed yet. On Windows, choose <b>More info → Run anyway</b> if SmartScreen appears. Check your download against <a data-asset="checksums" href="https://github.com/charanbalaji2005/Qubit/releases/latest">SHA256SUMS</a>, or <a href="https://github.com/charanbalaji2005/Qubit#quick-start-development" rel="noopener">build it from source</a>.</p>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section" id="faq">
+      <div class="wrap faq-wrap">
+        <div class="section-head left">
+          <span class="eyebrow">FAQ</span>
+          <h2>Questions and answers</h2>
+          <p>More questions? <a href="https://github.com/charanbalaji2005/Qubit/issues" rel="noopener">Open an issue on GitHub</a>.</p>
+        </div>
+        <div class="faq">
+          <details open>
+            <summary>Is Qubit free?</summary>
+            <p>Yes. Qubit is open source under the Apache-2.0 license, and every feature works without an account or a subscription.</p>
+          </details>
+          <details>
+            <summary>Where are my passwords and keys stored?</summary>
+            <p>On your computer, in your operating system's credential store. There is no Qubit account or cloud sync, and host names, commands and files never leave your computer.</p>
+          </details>
+          <details>
+            <summary>Do I need Linux installed to use SSH?</summary>
+            <p>No. SSH, SFTP, tunnels and the remote-desktop clients work on their own. WSL, Docker or Podman are only needed if you want local Linux environments. Qubit asks before it sets any of them up.</p>
+          </details>
+          <details>
+            <summary>Why is the installer so small?</summary>
+            <p>Qubit is built with Tauri and Rust. It uses the webview your operating system already has, so it doesn't bundle a browser engine.</p>
+          </details>
+          <details>
+            <summary>Windows or macOS warns about the download. Is that normal?</summary>
+            <p>Yes. The builds are not code-signed yet, so Windows SmartScreen and macOS Gatekeeper show a warning the first time. You can check each file against SHA256SUMS on the release page.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA with the shader -->
+    <section class="cta">
+      <div class="wrap">
+        <div class="cta-box">
+          <canvas class="shader" aria-hidden="true"></canvas>
+          <div class="cta-veil" aria-hidden="true"></div>
+          <div class="cta-in">
+            <img src="assets/logo.png" alt="" width="72" height="72">
+            <h2>Open your first session in under a minute</h2>
+            <p>Download Qubit, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd> and connect.</p>
+            <div class="hero-cta">
+              <a class="btn btn-primary btn-lg" href="#download">Download Qubit</a>
+              <a class="btn btn-outline btn-lg" href="https://github.com/charanbalaji2005/Qubit" rel="noopener">Star on GitHub</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-in">
+      <div class="footer-brand">
+        <a class="brand" href="#top"><img src="assets/logo.png" alt="" width="26" height="26"> Qubit</a>
+        <p>A local-first terminal, SSH and DevOps workspace.</p>
+      </div>
+      <div class="footer-cols">
+        <div><h4>Product</h4><a href="#features">Features</a><a href="#screens">Screenshots</a><a href="#download">Download</a></div>
+        <div><h4>Project</h4><a href="https://github.com/charanbalaji2005/Qubit" rel="noopener">Source code</a><a href="https://github.com/charanbalaji2005/Qubit/releases" rel="noopener">Releases</a><a href="https://github.com/charanbalaji2005/Qubit/issues" rel="noopener">Issues</a></div>
+      </div>
+    </div>
+    <div class="wrap footer-bottom">
+      <span>© 2026 Qubit contributors · Apache-2.0</span>
+      <span>The penguin in the Qubit icon is based on Tux by Larry Ewing, drawn with The GIMP.</span>
+    </div>
+  </footer>
+
+  <script src="main.js" defer></script>
+</body>
+</html>

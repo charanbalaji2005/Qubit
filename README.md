@@ -14,6 +14,8 @@ The Linux `.deb` installer is **5.2 MB** — Tauri uses the system webview, and 
 
 ## Download
 
+**Website: <https://qubit-windows-download.onrender.com>**
+
 Installers for **Windows** (x64, ARM64), **macOS** (Apple Silicon, Intel) and **Linux** (x64, ARM64) are attached to the [latest release](https://github.com/charanbalaji2005/Qubit/releases/latest):
 
 | Platform | Files |
@@ -48,7 +50,7 @@ Command-line tools must be on PATH. Qubit does not distribute MobaXterm, its plu
 
 PowerShell and cmd use Windows' built-in shells. For containers, start Docker Desktop in Linux mode or start Podman. Images download on first use. To test CentOS and Fedora with Docker on a clean machine, run `cargo test -p qubit-desktop docker_distro_pty -- --ignored` after pulling both catalog images.
 
-The Render blueprint serves only the download page, installer and checksum. [Deploy the static site](https://render.com/deploy?repo=https://github.com/charanbalaji2005/Qubit) after publishing the Windows release.
+The website in [`website/`](website) is a static site. The Render blueprint ([`render.yaml`](render.yaml)) builds it with `scripts/build-website.sh`, and its download buttons link to the files on the latest GitHub release. To host your own copy, [deploy it on Render](https://render.com/deploy?repo=https://github.com/charanbalaji2005/Qubit).
 
 ## What works today (milestone 1)
 
